@@ -1,0 +1,114 @@
+# ==============================================================================
+# Forrest Download Manager (ForrestDM) - .gitignore
+# ==============================================================================
+
+# --- .NET / C# / MSBuild / WinUI 3 --------------------------------------------
+bin/
+obj/
+out/
+bld/
+artifacts/
+publish/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+ARM/
+ARM64/
+[Aa]ny [Cc]pu/
+
+# WinUI 3 / MSIX / Packaging outputs
+AppPackages/
+BundleArtifacts/
+*.appx
+*.appxbundle
+*.appxupload
+*.msix
+*.msixbundle
+*.msixupload
+
+# NuGet / Restore / Build artifacts
+project.lock.json
+project.fragment.lock.json
+*.nuget.props
+*.nuget.targets
+*.Cache
+.dotnet/
+
+# Testing & Code Coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+StyleCopReport.xml
+
+# --- Visual Studio / VS Code / IDEs -------------------------------------------
+.vs/
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+.idea/
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# --- SQLite Runtime & WAL Files -----------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# --- Browser Extension Tooling (MV3 / Node / Bundlers) ------------------------
+node_modules/
+dist/
+.vite/
+.parcel-cache/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# --- Installer Build Outputs & Binaries ---------------------------------------
+*.exe
+*.msi
+*.cab
+
+# --- Signing & Local Secrets --------------------------------------------------
+*.pfx
+*.cer
+*.snk
+.env
+.env.*
+
+# --- Logs & Temporary Files ---------------------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# --- OS Clutter (Windows / macOS) ---------------------------------------------
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
