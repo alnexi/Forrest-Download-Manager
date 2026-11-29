@@ -1,0 +1,91 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Dynamic brushes updated live by ThemeService from ForestThemePaletteEngine -->
+    <SolidColorBrush x:Key="GlassBackdropBrush" Color="#FF090E16" />
+    <SolidColorBrush x:Key="GlassSidebarBrush" Color="#C20C131E" />
+    <SolidColorBrush x:Key="GlassCommandBarBrush" Color="#CC121B28" />
+    <SolidColorBrush x:Key="GlassCardBrush" Color="#BE111A27" />
+    <SolidColorBrush x:Key="GlassCardHoverBrush" Color="#D6182536" />
+    <SolidColorBrush x:Key="GlassCardSelectedBrush" Color="#E2122E34" />
+    <SolidColorBrush x:Key="GlassInspectorBrush" Color="#D60D1521" />
+    <SolidColorBrush x:Key="GlassDialogBrush" Color="#F40D141F" />
+    <SolidColorBrush x:Key="GlassDividerBrush" Color="#26FFFFFF" />
+
+    <LinearGradientBrush x:Key="GlassSpecularRimBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0.0" Color="#5FFFFFFF" />
+        <GradientStop Offset="0.45" Color="#24FFFFFF" />
+        <GradientStop Offset="1.0" Color="#18B4DCFF" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="GlassAccentBrush" Color="#FF38E0B2" />
+    <SolidColorBrush x:Key="GlassAccentHoverBrush" Color="#FF52EEC3" />
+    <SolidColorBrush x:Key="GlassAccentGlowBrush" Color="#4B38E0B2" />
+    <SolidColorBrush x:Key="GlassAccentForegroundBrush" Color="#FF081612" />
+
+    <SolidColorBrush x:Key="GlassTextPrimaryBrush" Color="#FFF2F7FA" />
+    <SolidColorBrush x:Key="GlassTextSecondaryBrush" Color="#FFB4C4D0" />
+    <SolidColorBrush x:Key="GlassTextMutedBrush" Color="#FF8496A6" />
+
+    <SolidColorBrush x:Key="GlassSuccessBrush" Color="#FF40DE98" />
+    <SolidColorBrush x:Key="GlassWarningBrush" Color="#FFFFBC48" />
+    <SolidColorBrush x:Key="GlassDangerBrush" Color="#FFFF6A76" />
+
+    <!-- Typography styles (Segoe UI Variable + Tabular Numerals for live metrics) -->
+    <Style x:Key="DisplayTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource GlassTextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="60" />
+        <Setter Property="Foreground" Value="{StaticResource GlassTextMutedBrush}" />
+    </Style>
+
+    <Style x:Key="TabularMetricTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="Foreground" Value="{StaticResource GlassTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Primary Accented Pill Button -->
+    <Style x:Key="GlassPrimaryPillButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource GlassAccentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource GlassAccentForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource GlassSpecularRimBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- Subtle Glass Action Pill Button -->
+    <Style x:Key="GlassSecondaryPillButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource GlassCardBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource GlassTextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource GlassSpecularRimBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- Subtle Glass Icon Button -->
+    <Style x:Key="GlassIconButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource GlassTextSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+
+</ResourceDictionary>

@@ -15,6 +15,7 @@ public static class SettingKeys
     public const string AntivirusEnabled = "AntivirusEnabled";
     public const string AntivirusExecutablePath = "AntivirusExecutablePath";
     public const string AntivirusArgumentsTemplate = "AntivirusArgumentsTemplate";
+    public const string ThemeCelestialPosition = "ThemeCelestialPosition";
 }
 
 /// <summary>

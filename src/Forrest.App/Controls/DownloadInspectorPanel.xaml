@@ -1,0 +1,226 @@
+<UserControl
+    x:Class="Forrest.App.Controls.DownloadInspectorPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Forrest.App.Controls">
+
+    <Border
+        Width="360"
+        Background="{StaticResource GlassInspectorBrush}"
+        BorderBrush="{StaticResource GlassDividerBrush}"
+        BorderThickness="1,0,0,0"
+        Padding="18">
+
+        <Grid>
+            <!-- Empty Inspector State -->
+            <StackPanel
+                x:Name="EmptyStatePanel"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Spacing="8"
+                Visibility="Visible">
+                <FontIcon Glyph="&#xE946;" FontSize="30" Foreground="{StaticResource GlassTextMutedBrush}" />
+                <TextBlock
+                    Text="Select a download to inspect"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                <TextBlock
+                    Text="View live segment lanes, speed sparklines, SHA-256 verification, and per-download caps."
+                    FontSize="12"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"
+                    MaxWidth="250"
+                    Foreground="{StaticResource GlassTextMutedBrush}" />
+            </StackPanel>
+
+            <!-- Active Selection Inspector -->
+            <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Spacing="16">
+                    <!-- Header -->
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                x:Name="FileNameText"
+                                Grid.Column="0"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap"
+                                Foreground="{StaticResource GlassTextPrimaryBrush}" />
+
+                            <Button
+                                Grid.Column="1"
+                                Style="{StaticResource GlassIconButtonStyle}"
+                                ToolTipService.ToolTip="Close Inspector"
+                                Click="OnCloseClicked">
+                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                            </Button>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border
+                                Background="{StaticResource GlassCardBrush}"
+                                BorderBrush="{StaticResource GlassDividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,3">
+                                <TextBlock x:Name="StatusText" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+
+                            <Border
+                                Background="{StaticResource GlassCardBrush}"
+                                BorderBrush="{StaticResource GlassDividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,3">
+                                <TextBlock
+                                    x:Name="CategoryText"
+                                    FontSize="11"
+                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            </Border>
+
+                            <Border
+                                Background="{StaticResource GlassCardBrush}"
+                                BorderBrush="{StaticResource GlassDividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,3">
+                                <TextBlock
+                                    x:Name="ShaStatusText"
+                                    FontSize="11"
+                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Save Path + Open Folder -->
+                    <Border
+                        Background="{StaticResource GlassCardBrush}"
+                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="SAVE LOCATION" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock
+                                    x:Name="SavePathText"
+                                    FontSize="12"
+                                    TextTrimming="CharacterEllipsis"
+                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="1"
+                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Content="Open"
+                                Click="OnOpenFolderClicked" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Live Speed Sparkline -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="THROUGHPUT (60S)" Style="{StaticResource SectionHeaderStyle}" />
+                        <controls:SpeedGraphControl x:Name="SpeedGraph" />
+                    </StackPanel>
+
+                    <!-- Live IDM Segment Visualizer -->
+                    <controls:SegmentVisualizerControl x:Name="SegmentVisualizer" />
+
+                    <!-- Per-Download Controls & Metadata -->
+                    <Border
+                        Background="{StaticResource GlassCardBrush}"
+                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="TRANSFER DETAILS" Style="{StaticResource SectionHeaderStyle}" />
+
+                            <Grid>
+                                <TextBlock Text="Downloaded" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                <TextBlock x:Name="SizeText" HorizontalAlignment="Right" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Connections" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                <TextBlock x:Name="ConnectionsText" HorizontalAlignment="Right" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Resume Support" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                <TextBlock x:Name="ResumeText" HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            </Grid>
+
+                            <!-- Per-Download Speed Limit -->
+                            <StackPanel Spacing="6" Margin="0,4,0,0">
+                                <TextBlock Text="Per-Download Speed Cap (KB/s, 0 = Unlimited)" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox
+                                        x:Name="SpeedCapBox"
+                                        Grid.Column="0"
+                                        PlaceholderText="0 (Unlimited)"
+                                        FontSize="12" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                        Content="Apply"
+                                        Click="OnApplySpeedCapClicked" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Source URL -->
+                            <StackPanel Spacing="4">
+                                <Grid>
+                                    <TextBlock Text="Source URL" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" VerticalAlignment="Center" />
+                                    <Button
+                                        HorizontalAlignment="Right"
+                                        Style="{StaticResource GlassIconButtonStyle}"
+                                        ToolTipService.ToolTip="Copy URL"
+                                        Click="OnCopyUrlClicked">
+                                        <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock
+                                    x:Name="UrlText"
+                                    FontSize="11"
+                                    TextTrimming="CharacterEllipsis"
+                                    MaxLines="2"
+                                    TextWrapping="Wrap"
+                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            </StackPanel>
+
+                            <!-- Error Details -->
+                            <Border
+                                x:Name="ErrorBanner"
+                                Visibility="Collapsed"
+                                Background="#28FF5060"
+                                BorderBrush="{StaticResource GlassDangerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8">
+                                <TextBlock
+                                    x:Name="ErrorText"
+                                    FontSize="11"
+                                    TextWrapping="Wrap"
+                                    Foreground="{StaticResource GlassDangerBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

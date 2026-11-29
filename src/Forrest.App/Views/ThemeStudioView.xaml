@@ -1,0 +1,140 @@
+<UserControl
+    x:Class="Forrest.App.Views.ThemeStudioView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Forrest.App.Controls">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,18,24,24">
+        <StackPanel Spacing="20" MaxWidth="920">
+            <!-- Header -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="Forest Celestial Theme Studio" Style="{StaticResource DisplayTitleStyle}" />
+                <TextBlock
+                    Text="Slide continuously from bright sunlit canopy (0%) through dusk twilight (50%) to deep moonlit night (100%). The entire Liquid Glass interface updates live."
+                    FontSize="13"
+                    TextWrapping="Wrap"
+                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Interactive Hero Scene Banner -->
+            <Border
+                Height="250"
+                CornerRadius="18"
+                BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                BorderThickness="1">
+                <Grid CornerRadius="17">
+                    <controls:ForestCelestialCanvas
+                        x:Name="PreviewCanvas"
+                        InteractiveParallax="True" />
+
+                    <!-- Floating Phase Indicator Overlay -->
+                    <Border
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Left"
+                        Margin="16"
+                        Background="{StaticResource GlassCommandBarBrush}"
+                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12,6">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock
+                                x:Name="PhaseTitleText"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                            <TextBlock
+                                x:Name="PercentageText"
+                                Style="{StaticResource TabularMetricTextStyle}"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource GlassAccentBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Slider + Preset Pills -->
+            <Border
+                Background="{StaticResource GlassCardBrush}"
+                BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="20">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <TextBlock Text="CELESTIAL DIAL" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Sunlit Day (5%)" Click="OnPresetDayClicked" />
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Twilight (50%)" Click="OnPresetTwilightClicked" />
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Moonlit Night (92%)" Click="OnPresetNightClicked" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Slider
+                        x:Name="CelestialSlider"
+                        Minimum="0"
+                        Maximum="100"
+                        StepFrequency="1"
+                        ValueChanged="OnSliderValueChanged" />
+
+                    <Grid>
+                        <TextBlock Text="0% Sunlit Canopy" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" />
+                        <TextBlock Text="50% Amber Twilight" HorizontalAlignment="Center" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" />
+                        <TextBlock Text="100% Moonlit Night" HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Live Palette Swatches & WCAG Contrast Readout -->
+            <Border
+                Background="{StaticResource GlassCardBrush}"
+                BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="20">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <TextBlock Text="LIVE LIQUID GLASS TOKENS" Style="{StaticResource SectionHeaderStyle}" />
+                        <TextBlock
+                            x:Name="ContrastReadoutText"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource TabularMetricTextStyle}"
+                            FontSize="12" />
+                    </Grid>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <Border x:Name="SwatchBackdrop" Height="42" CornerRadius="10" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" />
+                            <TextBlock Text="Backdrop" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <Border x:Name="SwatchGlassCard" Height="42" CornerRadius="10" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" />
+                            <TextBlock Text="Glass Card" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <Border x:Name="SwatchAccent" Height="42" CornerRadius="10" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" />
+                            <TextBlock Text="Accent" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="6">
+                            <Border x:Name="SwatchBeam" Height="42" CornerRadius="10" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" />
+                            <TextBlock Text="Light Beam" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Spacing="6">
+                            <Border x:Name="SwatchText" Height="42" CornerRadius="10" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" />
+                            <TextBlock Text="Primary Text" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

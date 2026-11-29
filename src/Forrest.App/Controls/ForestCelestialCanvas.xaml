@@ -1,0 +1,9 @@
+<UserControl
+    x:Class="Forrest.App.Controls.ForestCelestialCanvas"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="RootGrid" IsHitTestVisible="True" Background="Transparent">
+        <Canvas x:Name="SceneCanvas" Clip="{x:Null}" />
+    </Grid>
+</UserControl>

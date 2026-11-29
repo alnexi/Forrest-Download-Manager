@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forrest.Tests", "tests\Forrest.Tests\Forrest.Tests.csproj", "{54315661-D360-481D-98D6-C886FECF41DB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Forrest.App", "src\Forrest.App\Forrest.App.csproj", "{C0D90A2A-6669-4E19-946E-827B1FDBD85C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +47,18 @@ Global
 		{54315661-D360-481D-98D6-C886FECF41DB}.Release|x64.Build.0 = Release|Any CPU
 		{54315661-D360-481D-98D6-C886FECF41DB}.Release|x86.ActiveCfg = Release|Any CPU
 		{54315661-D360-481D-98D6-C886FECF41DB}.Release|x86.Build.0 = Release|Any CPU
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|Any CPU.Build.0 = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|x64.ActiveCfg = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|x64.Build.0 = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|x86.ActiveCfg = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Debug|x86.Build.0 = Debug|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|Any CPU.ActiveCfg = Release|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|Any CPU.Build.0 = Release|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|x64.ActiveCfg = Release|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|x64.Build.0 = Release|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|x86.ActiveCfg = Release|x64
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C}.Release|x86.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -52,5 +66,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{17F2AF80-4745-4258-89FF-0890257499B1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{54315661-D360-481D-98D6-C886FECF41DB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{C0D90A2A-6669-4E19-946E-827B1FDBD85C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

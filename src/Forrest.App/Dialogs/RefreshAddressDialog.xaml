@@ -1,0 +1,39 @@
+<ContentDialog
+    x:Class="Forrest.App.Dialogs.RefreshAddressDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Refresh Download Address"
+    PrimaryButtonText="Update &amp; Resume"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+    Background="{StaticResource GlassDialogBrush}"
+    BorderBrush="{StaticResource GlassSpecularRimBrush}">
+
+    <StackPanel Spacing="12" MinWidth="440">
+        <StackPanel Spacing="2">
+            <TextBlock
+                Text="{x:Bind ViewModel.FileName}"
+                FontSize="15"
+                FontWeight="SemiBold"
+                Foreground="{StaticResource GlassTextPrimaryBrush}" />
+            <TextBlock
+                Text="{x:Bind ViewModel.ProgressSummary}"
+                FontSize="12"
+                Foreground="{StaticResource GlassAccentBrush}"
+                Typography.NumeralAlignment="Tabular" />
+        </StackPanel>
+
+        <TextBox
+            Header="New Download URL"
+            Text="{x:Bind ViewModel.NewUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            PlaceholderText="Paste the refreshed mirror or signed URL..." />
+
+        <TextBox
+            Header="Updated Referer (Optional)"
+            Text="{x:Bind ViewModel.Referer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBox
+            Header="Updated Cookies (Optional: key=value; ...)"
+            Text="{x:Bind ViewModel.CookiesText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+    </StackPanel>
+</ContentDialog>

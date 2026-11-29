@@ -348,6 +348,41 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         NotifyWaiter(item);
     }
 
+    public async Task DeleteDownloadAsync(
+        Guid downloadId,
+        bool deleteFromDisk = false,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+
+        DownloadItem? item = await _downloads.GetByIdAsync(downloadId, cancellationToken).ConfigureAwait(false);
+        if (_active.ContainsKey(downloadId))
+        {
+            await CancelDownloadAsync(downloadId, deleteTempFile: true, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (item is not null)
+        {
+            if (File.Exists(item.TempFilePath))
+            {
+                File.Delete(item.TempFilePath);
+            }
+
+            if (deleteFromDisk)
+            {
+                string finalPath = Path.Combine(item.SaveDirectory, item.FileName);
+                if (File.Exists(finalPath))
+                {
+                    File.Delete(finalPath);
+                }
+            }
+
+            ReleaseReservedPaths(item);
+        }
+
+        await _downloads.DeleteAsync(downloadId, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Refreshes an expired or broken download URL while preserving all already-downloaded segments in the .fdm file.
     /// </summary>

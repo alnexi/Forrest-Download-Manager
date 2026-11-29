@@ -7,7 +7,7 @@
 [![Runtime: .NET 10](https://img.shields.io/badge/Runtime-.NET%2010-512BD4.svg)](#planned-tech-stack--decoupled-architecture)
 [![UI: WinUI 3](https://img.shields.io/badge/UI-WinUI%203%20%2F%20Windows%20App%20SDK-0078D4.svg)](#planned-tech-stack--decoupled-architecture)
 
-> **Project Status:** Phase 1 (`Forrest.Core` full IDM backend engine & `Forrest.Tests` loopback suite — 39/39 passing) complete. Phase 2 (`Forrest.App` WinUI 3 Liquid Glass UI) is next.
+> **Project Status:** Phase 2A (`Forrest.App` native WinUI 3 Liquid Glass shell, Interactive Forest Celestial Theme Manager, live Inspector & Segment Visualizer, Add/Refresh dialogs, single-instance IPC, and 46/46 passing tests) complete. Phase 2B (Scheduler/Batch/Site Grabber/Settings UI views & tray integration) is next.
 
 ---
 
@@ -90,14 +90,20 @@ ForrestDM separates core networking and persistence from the desktop UI, browser
 - **`ForrestDatabase`:** Local-first SQLite database at `%LocalAppData%\ForrestDM\forrest.db` (or injected path for tests) with `WAL` journal mode, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, and versioned `SchemaMigrations` (v1 -> v2).
 - **Tables:** `Categories` (IDM defaults: `Compressed`, `Documents`, `Music`, `Programs`, `Video`, `General`), `Queues` (`Main Download Queue`, `Synchronization Queue`), `Downloads` (including `Description` and `AntivirusScanStatus`), `DownloadSegments` (cascade-deleted), `SiteLogins` (encrypted host/path credentials), and `AppSettings`.
 
-### Build & Test
+### UI & Visual Identity (`Forrest.App` — Liquid Glass + Forest Celestial Theme)
+- **Apple Music + Liquid Glass Shell:** Frameless WinUI 3 desktop application (`ExtendsContentIntoTitleBar = true`) with `DesktopAcrylicBackdrop`, subtle chromatic ambient radial auras, a `248px` translucent sidebar (`Library`, `Categories`, `Queues`, live Global Speed Limiter pill), floating `CornerRadius=18` capsule command bar with `1px` specular rims, dual workspace views (**Liquid Glass Cards** and **Compact Sortable Table**), and a `360px` slide-in **Inspector Drawer**.
+- **Interactive Forest Celestial Theme Manager (`ForestThemePaletteEngine`, `ThemeStudioView`, `ForestCelestialCanvas`):** Continuous `0%`–`100%` theme engine transitioning smoothly from **Sunlit Day** (`0.0`, warm sunlight shafts & soaring bird) through **Twilight** (`0.5`, amber/indigo dusk) to **Moonlit Night** (`1.0`, silvery moonlight beams, twinkling stars, & gliding bat) with mouse-reactive multi-layer canopy parallax, automatic `Light`/`Dark` threshold (`0.45`), WCAG-verified contrast ratios, and real-time brush updates persisted in `AppSettings` (`ThemeCelestialPosition`).
+- **Live Telemetry & Modals:** `SpeedGraphControl` (60-second vector sparkline), `SegmentVisualizerControl` (unified byte map + `#1..#32` live segment lanes) with `Tabular` numerals (`Segoe UI Variable`), `AddDownloadDialog` (clipboard auto-detection, debounced `UrlProber`, folder picker, advanced headers/auth/SHA-256), `RefreshAddressDialog`, and single-instance `Mutex` + `NamedPipeIpcServer` wiring.
+
+### Build, Run & Test (`x64`)
 
 ```powershell
-dotnet build Forrest.sln --configuration Release
-dotnet test Forrest.sln --configuration Release --verbosity normal
+dotnet build Forrest.sln -p:Platform=x64 --configuration Release
+dotnet test tests\Forrest.Tests\Forrest.Tests.csproj -p:Platform=x64 --configuration Release --verbosity normal
+dotnet run --project src\Forrest.App\Forrest.App.csproj -p:Platform=x64
 ```
 
-Automated suite (`tests/Forrest.Tests`): **39 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0`, zero external network dependency).
+Automated suite (`tests/Forrest.Tests`): **46 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0` + `ForestThemePaletteTests`, zero external network dependency).
 
 ---
 
@@ -108,7 +114,8 @@ Every development milestone updates this checklist and accompanying documentatio
 - [x] **Phase 0 — Repository Initialization & Documentation Scaffolding:** Initialize Git (`main`), configure `.gitignore`, add MIT `LICENSE`, scaffold `README.md`, and publish the repository.
 - [x] **Phase 1A — Core Engine & SQLite WAL Persistence (`Forrest.Core`, `Forrest.Tests`):** Implement `.NET 10` solution, SQLite WAL repositories & migrations, `UrlProber`, `FileNameResolver`, `CategoryMatcher`, `BandwidthLimiter`, `SegmentCoordinator` (dynamic work-stealing + `RandomAccess`), `DownloadManager`, and 25 automated unit/integration tests.
 - [x] **Phase 1B — Full IDM Core Parity (Queues, Scheduler, Batch, `.ef2`, Site Grabber, Site Logins, Antivirus Hook, HLS/DASH Engine, IPC):** Schema v2 with encrypted `SiteLogins`, `QueueSchedulerService`, `BatchUrlExpander` & `UrlListExtractor`, `DownloadListTransferService`, `SiteGrabberService`, `CommandLineAntivirusScanner`, HLS/DASH `StreamDownloadService`, `NamedPipeIpcServer`/`Client`, and 39/39 passing tests.
-- [ ] **Phase 2 — Native Windows UI & Liquid Glass Design System (`Forrest.App`):** Build the WinUI 3 / Windows App SDK shell, `CommunityToolkit.Mvvm` view models, Liquid Glass materials and surfaces, real-time segment visualizers, queue controls, and system tray workflows.
+- [x] **Phase 2A — Native Windows WinUI 3 Liquid Glass Shell & Forest Celestial Theme (`Forrest.App`):** Unpackaged `.NET 10` WinUI 3 `x64` app, Liquid Glass design system, Interactive Forest Celestial Theme Manager (`ForestThemePaletteEngine` + `ForestCelestialCanvas` + `ThemeStudioView`), Live Inspector (`SpeedGraphControl` + `SegmentVisualizerControl`), `AddDownloadDialog`, `RefreshAddressDialog`, single-instance IPC, and 46/46 passing tests.
+- [ ] **Phase 2B — Advanced Feature UI & System Tray (`Forrest.App`):** Dedicated UI views for Queue Scheduler, Batch Downloader, Site Grabber, Site Logins, Settings, and Windows system tray integration.
 - [ ] **Phase 3 — Browser Integration & Media Stream Capture (`Forrest.NativeHost`, `Forrest.Extension`):** Build the native messaging host bridge and Manifest V3 extension for Chrome, Edge, and Firefox with download interception and media stream capture.
 - [ ] **Phase 4 — Offline Setup Wizard (`Forrest.Installer`):** Create the standalone offline .NET 10 WPF installer with browser native host registration, startup integration, and clean uninstall support.
 - [ ] **Phase 5 — Hardening, Verification & Release Readiness:** Expand end-to-end integration tests, benchmark throughput and memory footprint, complete accessibility and UI polish, and prepare release artifacts.
