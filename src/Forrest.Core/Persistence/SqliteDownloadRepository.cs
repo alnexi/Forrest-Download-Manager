@@ -73,14 +73,16 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
                     Id, Url, FinalUrl, FileName, SaveDirectory, TempFilePath, CategoryId, QueueId,
                     Status, TotalBytes, DownloadedBytes, MaxConnections, SpeedLimitBytesPerSec,
                     ETag, LastModified, SupportsResume, Referer, UserAgent, CookiesJson,
-                    CustomHeadersJson, ProxyJson, ExpectedSha256, ComputedSha256, ErrorMessage,
-                    RetryCount, CreatedAtUtc, StartedAtUtc, CompletedAtUtc, LastAttemptAtUtc, SortOrder
+                    CustomHeadersJson, ProxyJson, ExpectedSha256, ComputedSha256, Description,
+                    AntivirusScanStatus, ErrorMessage, RetryCount, CreatedAtUtc, StartedAtUtc,
+                    CompletedAtUtc, LastAttemptAtUtc, SortOrder
                 ) VALUES (
                     @id, @url, @finalUrl, @fileName, @saveDir, @tempPath, @catId, @queueId,
                     @status, @totalBytes, @downloadedBytes, @maxConn, @speedLimit,
                     @etag, @lastMod, @supportsResume, @referer, @userAgent, @cookiesJson,
-                    @headersJson, @proxyJson, @expectedSha, @computedSha, @errorMsg,
-                    @retryCount, @createdAt, @startedAt, @completedAt, @lastAttemptAt, @sortOrder
+                    @headersJson, @proxyJson, @expectedSha, @computedSha, @description,
+                    @avStatus, @errorMsg, @retryCount, @createdAt, @startedAt,
+                    @completedAt, @lastAttemptAt, @sortOrder
                 );
                 """;
             BindDownloadParameters(cmd, download);
@@ -125,6 +127,8 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
                     ProxyJson = @proxyJson,
                     ExpectedSha256 = @expectedSha,
                     ComputedSha256 = @computedSha,
+                    Description = @description,
+                    AntivirusScanStatus = @avStatus,
                     ErrorMessage = @errorMsg,
                     RetryCount = @retryCount,
                     CreatedAtUtc = @createdAt,
@@ -317,6 +321,8 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
         cmd.Parameters.AddWithValue("@proxyJson", (object?)download.ProxyJson ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@expectedSha", (object?)download.ExpectedSha256 ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@computedSha", (object?)download.ComputedSha256 ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@description", (object?)download.Description ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@avStatus", download.AntivirusScanStatus.ToString());
         cmd.Parameters.AddWithValue("@errorMsg", (object?)download.ErrorMessage ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@retryCount", download.RetryCount);
         cmd.Parameters.AddWithValue("@createdAt", download.CreatedAtUtc.ToString("O"));
@@ -373,6 +379,10 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
             ProxyJson = NullableString(r, "ProxyJson"),
             ExpectedSha256 = NullableString(r, "ExpectedSha256"),
             ComputedSha256 = NullableString(r, "ComputedSha256"),
+            Description = NullableString(r, "Description"),
+            AntivirusScanStatus = Enum.TryParse<AntivirusScanStatus>(NullableString(r, "AntivirusScanStatus"), ignoreCase: true, out AntivirusScanStatus av)
+                ? av
+                : AntivirusScanStatus.None,
             ErrorMessage = NullableString(r, "ErrorMessage"),
             RetryCount = r.GetInt32(r.GetOrdinal("RetryCount")),
             CreatedAtUtc = DateTimeOffset.Parse(r.GetString(r.GetOrdinal("CreatedAtUtc")), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),

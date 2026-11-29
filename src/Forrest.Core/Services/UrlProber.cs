@@ -1,5 +1,7 @@
 using System.Net;
 using Forrest.Core.Models;
+using Forrest.Core.Persistence;
+using Forrest.Core.Security;
 
 namespace Forrest.Core.Services;
 
@@ -9,15 +11,22 @@ namespace Forrest.Core.Services;
 public sealed class UrlProber
 {
     private readonly HttpClient _defaultClient;
+    private readonly ISiteLoginRepository? _siteLogins;
+    private readonly ISecretProtector? _secretProtector;
 
-    public UrlProber()
-        : this(HttpClientFactory.CreateClient())
+    public UrlProber(ISiteLoginRepository? siteLogins = null, ISecretProtector? secretProtector = null)
+        : this(HttpClientFactory.CreateClient(), siteLogins, secretProtector)
     {
     }
 
-    internal UrlProber(HttpClient defaultClient)
+    internal UrlProber(
+        HttpClient defaultClient,
+        ISiteLoginRepository? siteLogins = null,
+        ISecretProtector? secretProtector = null)
     {
         _defaultClient = defaultClient;
+        _siteLogins = siteLogins;
+        _secretProtector = secretProtector ?? SecretProtectorFactory.CreateDefault();
     }
 
     public async Task<UrlProbeResult> ProbeAsync(
@@ -27,17 +36,20 @@ public sealed class UrlProber
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(url);
 
+        DownloadRequestOptions? effectiveOptions = await ResolveSiteLoginAsync(url, options, cancellationToken)
+            .ConfigureAwait(false);
+
         HttpClient client = _defaultClient;
         bool ownsClient = false;
-        if (options?.Proxy is { Type: not ProxyType.System })
+        if (effectiveOptions?.Proxy is { Type: not ProxyType.System })
         {
-            client = HttpClientFactory.CreateClient(options.Proxy);
+            client = HttpClientFactory.CreateClient(effectiveOptions.Proxy);
             ownsClient = true;
         }
 
         try
         {
-            using HttpRequestMessage headReq = HttpClientFactory.BuildRequest(HttpMethod.Head, url, options);
+            using HttpRequestMessage headReq = HttpClientFactory.BuildRequest(HttpMethod.Head, url, effectiveOptions);
             using HttpResponseMessage headResp = await client
                 .SendAsync(headReq, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
@@ -58,7 +70,7 @@ public sealed class UrlProber
                     bool supportsResume = headResp.Headers.AcceptRanges
                         .Any(v => string.Equals(v, "bytes", StringComparison.OrdinalIgnoreCase));
 
-                    return BuildResult(url, headResp, headLength, supportsResume, options?.PreferredFileName);
+                    return BuildResult(url, headResp, headLength, supportsResume, effectiveOptions?.PreferredFileName);
                 }
 
                 // HEAD omitted Content-Length or Accept-Ranges; verify with Range: bytes=0-0
@@ -73,7 +85,7 @@ public sealed class UrlProber
                     DownloadHttpException.IsTransientStatus(headResp.StatusCode));
             }
 
-            using HttpRequestMessage rangeReq = HttpClientFactory.BuildRequest(HttpMethod.Get, url, options, rangeStart: 0, rangeEnd: 0);
+            using HttpRequestMessage rangeReq = HttpClientFactory.BuildRequest(HttpMethod.Get, url, effectiveOptions, rangeStart: 0, rangeEnd: 0);
             using HttpResponseMessage rangeResp = await client
                 .SendAsync(rangeReq, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
@@ -91,12 +103,12 @@ public sealed class UrlProber
                 long? totalBytes = rangeResp.Content.Headers.ContentRange?.Length
                     ?? rangeResp.Content.Headers.ContentLength;
 
-                return BuildResult(url, rangeResp, totalBytes, supportsResume: true, options?.PreferredFileName);
+                return BuildResult(url, rangeResp, totalBytes, supportsResume: true, effectiveOptions?.PreferredFileName);
             }
 
             // Server ignored Range and returned 200 OK
             long? fullLength = rangeResp.Content.Headers.ContentLength;
-            return BuildResult(url, rangeResp, fullLength, supportsResume: false, options?.PreferredFileName);
+            return BuildResult(url, rangeResp, fullLength, supportsResume: false, effectiveOptions?.PreferredFileName);
         }
         finally
         {
@@ -105,6 +117,54 @@ public sealed class UrlProber
                 client.Dispose();
             }
         }
+    }
+
+    internal async Task<DownloadRequestOptions?> ResolveSiteLoginAsync(
+        string url,
+        DownloadRequestOptions? options,
+        CancellationToken cancellationToken)
+    {
+        if (_siteLogins is null || _secretProtector is null)
+        {
+            return options;
+        }
+
+        bool hasExplicitAuth = !string.IsNullOrEmpty(options?.BasicAuthUsername) ||
+            (options?.CustomHeaders is not null && options.CustomHeaders.ContainsKey("Authorization"));
+
+        if (hasExplicitAuth)
+        {
+            return options;
+        }
+
+        SiteLogin? login = await _siteLogins.FindMatchingAsync(url, cancellationToken).ConfigureAwait(false);
+        if (login is null)
+        {
+            return options;
+        }
+
+        string plainPassword = _secretProtector.Unprotect(login.EncryptedPassword);
+        DownloadRequestOptions baseOptions = options ?? new DownloadRequestOptions();
+
+        if (login.AuthType == SiteAuthType.FormCookie)
+        {
+            if (baseOptions.Cookies is { Count: > 0 })
+            {
+                return baseOptions;
+            }
+
+            var cookies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [login.Username] = plainPassword
+            };
+            return baseOptions with { Cookies = cookies };
+        }
+
+        return baseOptions with
+        {
+            BasicAuthUsername = login.Username,
+            BasicAuthPassword = plainPassword
+        };
     }
 
     private static UrlProbeResult BuildResult(

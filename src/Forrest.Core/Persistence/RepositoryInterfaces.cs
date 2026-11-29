@@ -45,3 +45,13 @@ public interface ISettingsRepository
     Task<long> GetLongAsync(string key, long defaultValue, CancellationToken cancellationToken = default);
     Task<bool> GetBoolAsync(string key, bool defaultValue, CancellationToken cancellationToken = default);
 }
+
+public interface ISiteLoginRepository
+{
+    Task<IReadOnlyList<SiteLogin>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<SiteLogin?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<SiteLogin?> FindMatchingAsync(string url, CancellationToken cancellationToken = default);
+    Task AddAsync(SiteLogin login, CancellationToken cancellationToken = default);
+    Task UpdateAsync(SiteLogin login, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}

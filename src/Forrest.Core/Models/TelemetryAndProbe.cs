@@ -12,6 +12,9 @@ public static class SettingKeys
     public const string RetryBaseDelaySeconds = "RetryBaseDelaySeconds";
     public const string DefaultDownloadRoot = "DefaultDownloadRoot";
     public const string AutoVerifySha256 = "AutoVerifySha256";
+    public const string AntivirusEnabled = "AntivirusEnabled";
+    public const string AntivirusExecutablePath = "AntivirusExecutablePath";
+    public const string AntivirusArgumentsTemplate = "AntivirusArgumentsTemplate";
 }
 
 /// <summary>

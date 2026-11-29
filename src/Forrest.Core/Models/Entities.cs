@@ -57,6 +57,8 @@ public sealed class DownloadItem
     public string? ProxyJson { get; set; }
     public string? ExpectedSha256 { get; set; }
     public string? ComputedSha256 { get; set; }
+    public string? Description { get; set; }
+    public AntivirusScanStatus AntivirusScanStatus { get; set; } = AntivirusScanStatus.None;
     public string? ErrorMessage { get; set; }
     public int RetryCount { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -64,6 +66,20 @@ public sealed class DownloadItem
     public DateTimeOffset? CompletedAtUtc { get; set; }
     public DateTimeOffset? LastAttemptAtUtc { get; set; }
     public int SortOrder { get; set; }
+}
+
+/// <summary>
+/// Encrypted credentials for a host/path pattern used for automatic download authentication.
+/// </summary>
+public sealed class SiteLogin
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string HostPattern { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string EncryptedPassword { get; set; } = string.Empty;
+    public SiteAuthType AuthType { get; set; } = SiteAuthType.Basic;
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }
 
 /// <summary>

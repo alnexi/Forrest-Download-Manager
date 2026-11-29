@@ -49,5 +49,28 @@ public enum PostCompletionAction
     Shutdown,
     Sleep,
     Hibernate,
-    ExitApp
+    ExitApplication,
+    RunCustomCommand
+}
+
+/// <summary>
+/// Authentication type for stored site credentials.
+/// </summary>
+public enum SiteAuthType
+{
+    Basic,
+    Digest,
+    FormCookie
+}
+
+/// <summary>
+/// Result status of a post-download antivirus scan.
+/// </summary>
+public enum AntivirusScanStatus
+{
+    None,
+    Pending,
+    Clean,
+    ThreatDetected,
+    Failed
 }

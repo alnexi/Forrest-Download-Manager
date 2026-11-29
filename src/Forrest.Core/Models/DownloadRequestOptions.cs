@@ -15,6 +15,7 @@ public sealed record DownloadRequestOptions
     public int? MaxConnections { get; init; }
     public long? SpeedLimitBytesPerSec { get; init; }
     public string? ExpectedSha256 { get; init; }
+    public string? Description { get; init; }
     public string? PreferredFileName { get; init; }
     public string? SaveDirectory { get; init; }
     public long? QueueId { get; init; }

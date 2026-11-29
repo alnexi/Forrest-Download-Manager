@@ -263,6 +263,101 @@ public sealed class ForrestDatabase : IAsyncDisposable, IDisposable
                 throw;
             }
         }
+
+        if (!applied.Contains(2))
+        {
+            await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await ApplyMigrationV2Async(connection, tx, cancellationToken).ConfigureAwait(false);
+
+                await using SqliteCommand recordCmd = connection.CreateCommand();
+                recordCmd.Transaction = tx;
+                recordCmd.CommandText = "INSERT INTO SchemaMigrations (Version, Name, AppliedAtUtc) VALUES (@v, @name, @at);";
+                recordCmd.Parameters.AddWithValue("@v", 2);
+                recordCmd.Parameters.AddWithValue("@name", "V2_SiteLoginsAndDownloadSecurity");
+                recordCmd.Parameters.AddWithValue("@at", DateTimeOffset.UtcNow.ToString("O"));
+                await recordCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+                await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+        }
+    }
+
+    private static async Task ApplyMigrationV2Async(
+        SqliteConnection connection,
+        SqliteTransaction tx,
+        CancellationToken cancellationToken)
+    {
+        await using (SqliteCommand ddlCmd = connection.CreateCommand())
+        {
+            ddlCmd.Transaction = tx;
+            ddlCmd.CommandText = """
+                CREATE TABLE IF NOT EXISTS SiteLogins (
+                    Id TEXT PRIMARY KEY,
+                    HostPattern TEXT NOT NULL,
+                    Username TEXT NOT NULL,
+                    EncryptedPassword TEXT NOT NULL,
+                    AuthType TEXT NOT NULL,
+                    CreatedAtUtc TEXT NOT NULL,
+                    UpdatedAtUtc TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS IX_SiteLogins_HostPattern
+                    ON SiteLogins(HostPattern);
+                """;
+            await ddlCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var existingColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (SqliteCommand infoCmd = connection.CreateCommand())
+        {
+            infoCmd.Transaction = tx;
+            infoCmd.CommandText = "PRAGMA table_info(Downloads);";
+            await using SqliteDataReader reader = await infoCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                existingColumns.Add(reader.GetString(1));
+            }
+        }
+
+        if (!existingColumns.Contains("Description"))
+        {
+            await using SqliteCommand alterDesc = connection.CreateCommand();
+            alterDesc.Transaction = tx;
+            alterDesc.CommandText = "ALTER TABLE Downloads ADD COLUMN Description TEXT NULL;";
+            await alterDesc.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!existingColumns.Contains("AntivirusScanStatus"))
+        {
+            await using SqliteCommand alterAv = connection.CreateCommand();
+            alterAv.Transaction = tx;
+            alterAv.CommandText = "ALTER TABLE Downloads ADD COLUMN AntivirusScanStatus TEXT NOT NULL DEFAULT 'None';";
+            await alterAv.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        (string Key, string Value)[] v2Settings =
+        [
+            (SettingKeys.AntivirusEnabled, "false"),
+            (SettingKeys.AntivirusExecutablePath, @"C:\Program Files\Windows Defender\MpCmdRun.exe"),
+            (SettingKeys.AntivirusArgumentsTemplate, "-Scan -ScanType 3 -File \"{file}\"")
+        ];
+
+        foreach ((string key, string value) in v2Settings)
+        {
+            await using SqliteCommand cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "INSERT OR IGNORE INTO AppSettings (Key, Value) VALUES (@key, @val);";
+            cmd.Parameters.AddWithValue("@key", key);
+            cmd.Parameters.AddWithValue("@val", value);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static async Task ApplyMigrationV1Async(

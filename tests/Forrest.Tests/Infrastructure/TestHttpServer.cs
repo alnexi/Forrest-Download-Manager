@@ -8,14 +8,15 @@ namespace Forrest.Tests.Infrastructure;
 
 public sealed class TestHttpRoute
 {
-    public required byte[] Payload { get; init; }
+    public required byte[] Payload { get; set; }
     public bool SupportsRanges { get; init; } = true;
     public bool ChunkedUnknownLength { get; init; }
     public bool RejectHeadWith405 { get; init; }
-    public string ETag { get; init; } = "\"forrest-test-etag-v1\"";
-    public string? LastModified { get; init; } = "Wed, 21 Oct 2026 07:28:00 GMT";
+    public string ETag { get; set; } = "\"forrest-test-etag-v1\"";
+    public string? LastModified { get; set; } = "Wed, 21 Oct 2026 07:28:00 GMT";
     public string? ContentDisposition { get; init; }
     public string ContentType { get; init; } = "application/octet-stream";
+    public string? RequiredBasicAuth { get; init; }
 
     public int FailFirstNRequestsWith503 { get; set; }
     public bool IsExpired { get; set; }
@@ -142,6 +143,23 @@ public sealed class TestHttpServer : IAsyncDisposable
                 }
 
                 int reqNum = Interlocked.Increment(ref route.RequestCount);
+
+                if (!string.IsNullOrEmpty(route.RequiredBasicAuth))
+                {
+                    string expected = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(route.RequiredBasicAuth));
+                    if (!headers.TryGetValue("Authorization", out string? actualAuth) ||
+                        !string.Equals(actualAuth, expected, StringComparison.Ordinal))
+                    {
+                        string unauth =
+                            "HTTP/1.1 401 Unauthorized\r\n" +
+                            "WWW-Authenticate: Basic realm=\"ForrestTest\"\r\n" +
+                            "Content-Length: 0\r\n" +
+                            "Connection: close\r\n\r\n";
+                        await stream.WriteAsync(Encoding.ASCII.GetBytes(unauth), _cts.Token).ConfigureAwait(false);
+                        await stream.FlushAsync(_cts.Token).ConfigureAwait(false);
+                        break;
+                    }
+                }
 
                 if (route.IsExpired ||
                     (route.ExpireAfterTotalBytesServed.HasValue &&

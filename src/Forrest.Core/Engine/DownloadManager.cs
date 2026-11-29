@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Forrest.Core.Models;
 using Forrest.Core.Persistence;
+using Forrest.Core.Security;
 using Forrest.Core.Services;
 using Microsoft.Win32.SafeHandles;
 
@@ -22,10 +23,15 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
     private readonly ICategoryRepository _categories;
     private readonly IQueueRepository _queues;
     private readonly ISettingsRepository _settings;
+    private readonly ISiteLoginRepository _siteLogins;
+    private readonly ISecretProtector _secretProtector;
+    private readonly IAntivirusScanner _antivirusScanner;
     private readonly UrlProber _prober;
     private readonly HttpClient _sharedClient;
     private readonly BandwidthLimiter _globalLimiter = new(0);
     private readonly ConcurrentDictionary<Guid, ActiveDownloadContext> _active = new();
+    private readonly ConcurrentDictionary<Guid, byte> _autoPumpEligible = new();
+    private readonly ConcurrentDictionary<Task, byte> _pendingPumpTasks = new();
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<DownloadItem>> _completionWaiters = new();
     private readonly Lock _reserveLock = new();
     private readonly HashSet<string> _reservedPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -43,17 +49,25 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
     private int _defaultRetryAttempts = 10;
     private int _retryBaseDelaySeconds = 2;
     private bool _autoVerifySha256 = true;
+    private bool _antivirusEnabled;
     private bool _initialized;
     private bool _disposed;
 
-    public DownloadManager(ForrestDatabase database, bool ownsDatabase = false)
+    public DownloadManager(
+        ForrestDatabase database,
+        bool ownsDatabase = false,
+        ISecretProtector? secretProtector = null,
+        IAntivirusScanner? antivirusScanner = null)
         : this(
             database,
             new SqliteDownloadRepository(database),
             new SqliteCategoryRepository(database),
             new SqliteQueueRepository(database),
             new SqliteSettingsRepository(database),
-            ownsDatabase)
+            ownsDatabase,
+            new SqliteSiteLoginRepository(database),
+            secretProtector,
+            antivirusScanner)
     {
     }
 
@@ -63,7 +77,10 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         ICategoryRepository categories,
         IQueueRepository queues,
         ISettingsRepository settings,
-        bool ownsDatabase = false)
+        bool ownsDatabase = false,
+        ISiteLoginRepository? siteLogins = null,
+        ISecretProtector? secretProtector = null,
+        IAntivirusScanner? antivirusScanner = null)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _downloads = downloads ?? throw new ArgumentNullException(nameof(downloads));
@@ -71,8 +88,11 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         _queues = queues ?? throw new ArgumentNullException(nameof(queues));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _ownsDatabase = ownsDatabase;
+        _siteLogins = siteLogins ?? new SqliteSiteLoginRepository(database);
+        _secretProtector = secretProtector ?? SecretProtectorFactory.CreateDefault();
+        _antivirusScanner = antivirusScanner ?? new CommandLineAntivirusScanner(_settings);
         _sharedClient = HttpClientFactory.CreateClient();
-        _prober = new UrlProber(_sharedClient);
+        _prober = new UrlProber(_sharedClient, _siteLogins, _secretProtector);
     }
 
     public event EventHandler<DownloadProgressSnapshot>? ProgressChanged;
@@ -108,6 +128,8 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             await _settings.GetIntAsync(SettingKeys.RetryBaseDelaySeconds, 2, cancellationToken).ConfigureAwait(false));
         _autoVerifySha256 =
             await _settings.GetBoolAsync(SettingKeys.AutoVerifySha256, true, cancellationToken).ConfigureAwait(false);
+        _antivirusEnabled =
+            await _settings.GetBoolAsync(SettingKeys.AntivirusEnabled, false, cancellationToken).ConfigureAwait(false);
 
         long globalLimit = await _settings
             .GetLongAsync(SettingKeys.GlobalSpeedLimitBytesPerSec, 0, cancellationToken)
@@ -188,6 +210,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             CustomHeadersJson = SerializeHeadersWithBasicAuth(options),
             ProxyJson = SerializeOrNull(options?.Proxy),
             ExpectedSha256 = options?.ExpectedSha256,
+            Description = options?.Description,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
 
@@ -203,6 +226,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
 
         if (startImmediately)
         {
+            _autoPumpEligible[item.Id] = 0;
             await TryPumpQueueAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -443,7 +467,8 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         DownloadItem? existing = await _downloads.GetByIdAsync(downloadId, cancellationToken).ConfigureAwait(false);
         if (existing is not null &&
             existing.Status is DownloadStatus.Completed or DownloadStatus.Failed or DownloadStatus.Cancelled &&
-            !_active.ContainsKey(downloadId))
+            !_active.ContainsKey(downloadId) &&
+            existing.AntivirusScanStatus != AntivirusScanStatus.Pending)
         {
             return existing;
         }
@@ -456,7 +481,8 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         existing = await _downloads.GetByIdAsync(downloadId, cancellationToken).ConfigureAwait(false);
         if (existing is not null &&
             existing.Status is DownloadStatus.Completed or DownloadStatus.Failed or DownloadStatus.Cancelled &&
-            !_active.ContainsKey(downloadId))
+            !_active.ContainsKey(downloadId) &&
+            existing.AntivirusScanStatus != AntivirusScanStatus.Pending)
         {
             tcs.TrySetResult(existing);
         }
@@ -479,10 +505,15 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
 
     private async Task TryPumpQueueAsync(CancellationToken cancellationToken)
     {
+        if (_disposed || _autoPumpEligible.IsEmpty)
+        {
+            return;
+        }
+
         await _queuePumpLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_active.Count >= _maxConcurrentDownloads)
+            if (_disposed || _autoPumpEligible.IsEmpty || _active.Count >= _maxConcurrentDownloads)
             {
                 return;
             }
@@ -498,7 +529,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
                     break;
                 }
 
-                if (!_active.ContainsKey(item.Id))
+                if (_autoPumpEligible.TryRemove(item.Id, out _) && !_active.ContainsKey(item.Id))
                 {
                     LaunchDownloadTask(item, isResume: item.DownloadedBytes > 0 && File.Exists(item.TempFilePath));
                 }
@@ -526,7 +557,9 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
     {
         DownloadItem item = ctx.Item;
         CancellationToken ct = ctx.Cts.Token;
-        DownloadRequestOptions requestOptions = BuildRequestOptions(item);
+        DownloadRequestOptions requestOptions = await _prober
+            .ResolveSiteLoginAsync(item.Url, BuildRequestOptions(item), ct)
+            .ConfigureAwait(false) ?? new DownloadRequestOptions();
 
         HttpClient client = _sharedClient;
         bool ownsClient = false;
@@ -675,7 +708,12 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             item.FileName = Path.GetFileName(finalPath);
             item.TotalBytes ??= item.DownloadedBytes;
             item.CompletedAtUtc = DateTimeOffset.UtcNow;
-            TransitionState(item, DownloadStatus.Completed);
+
+            bool runAv = await _settings.GetBoolAsync(SettingKeys.AntivirusEnabled, _antivirusEnabled, CancellationToken.None).ConfigureAwait(false);
+            if (runAv)
+            {
+                item.AntivirusScanStatus = AntivirusScanStatus.Pending;
+            }
 
             if (coordinator is not null)
             {
@@ -684,8 +722,23 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
                     .ConfigureAwait(false);
             }
 
+            TransitionState(item, DownloadStatus.Completed);
             await _downloads.UpdateAsync(item, CancellationToken.None).ConfigureAwait(false);
             EmitSnapshot(ctx, coordinator, force: true);
+
+            // Release active concurrency slot before AV scan so other downloads are never blocked
+            _active.TryRemove(item.Id, out _);
+            ScheduleQueuePump();
+
+            if (runAv)
+            {
+                AntivirusScanOutcome avOutcome = await _antivirusScanner
+                    .ScanAsync(finalPath, CancellationToken.None)
+                    .ConfigureAwait(false);
+                item.AntivirusScanStatus = avOutcome.Status;
+                await _downloads.UpdateAsync(item, CancellationToken.None).ConfigureAwait(false);
+            }
+
             NotifyWaiter(item);
         }
         catch (OperationCanceledException) when (ctx.Cts.IsCancellationRequested)
@@ -753,12 +806,23 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
 
             _active.TryRemove(item.Id, out _);
             ctx.Dispose();
-
-            if (!_disposed)
-            {
-                _ = Task.Run(() => TryPumpQueueAsync(CancellationToken.None));
-            }
+            ScheduleQueuePump();
         }
+    }
+
+    private void ScheduleQueuePump()
+    {
+        if (_disposed || _autoPumpEligible.IsEmpty)
+        {
+            return;
+        }
+
+        Task pump = Task.Run(() => TryPumpQueueAsync(CancellationToken.None));
+        _pendingPumpTasks[pump] = 0;
+        _ = pump.ContinueWith(
+            static (t, state) => ((ConcurrentDictionary<Task, byte>)state!).TryRemove(t, out _),
+            _pendingPumpTasks,
+            TaskScheduler.Default);
     }
 
     private async Task RunSegmentWorkerAsync(
@@ -1317,6 +1381,19 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             catch
             {
                 // Best-effort graceful pause on shutdown
+            }
+        }
+
+        Task[] pumpSnapshot = _pendingPumpTasks.Keys.ToArray();
+        if (pumpSnapshot.Length > 0)
+        {
+            try
+            {
+                await Task.WhenAll(pumpSnapshot).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore
             }
         }
 
