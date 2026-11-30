@@ -38,16 +38,16 @@
                     <!-- Forrest Wordmark -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Padding="4,0">
                         <Border
-                            Width="30"
-                            Height="30"
-                            CornerRadius="9"
-                            Background="{StaticResource GlassAccentBrush}"
+                            Width="28"
+                            Height="28"
+                            CornerRadius="8"
                             BorderBrush="{StaticResource GlassSpecularRimBrush}"
                             BorderThickness="1">
-                            <FontIcon
-                                Glyph="&#xE896;"
-                                FontSize="15"
-                                Foreground="{StaticResource GlassAccentForegroundBrush}" />
+                            <Image
+                                Source="ms-appx:///Assets/ForrestLogo.png"
+                                Width="24"
+                                Height="24"
+                                Stretch="UniformToFill" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock
@@ -374,6 +374,9 @@
                             </Button>
                             <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Site Grabber (Phase 2B)" Click="OnPhase2BToolClicked" Tag="Site Grabber">
                                 <FontIcon Glyph="&#xE774;" FontSize="14" />
+                            </Button>
+                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Toggle Floating Drop Target" Click="OnToggleDropTargetClicked">
+                                <FontIcon Glyph="&#xE8A7;" FontSize="14" />
                             </Button>
 
                             <AppBarSeparator />

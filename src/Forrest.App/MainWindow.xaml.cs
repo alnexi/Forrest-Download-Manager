@@ -54,6 +54,12 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
 
+        string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Forrest.ico");
+        if (File.Exists(icoPath))
+        {
+            AppWindow.SetIcon(icoPath);
+        }
+
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragTitleBar);
 
@@ -105,6 +111,11 @@ public sealed partial class MainWindow : Window
     }
 
     public MainViewModel ViewModel { get; }
+
+    public event EventHandler? ToggleDropTargetRequested;
+
+    private void OnToggleDropTargetClicked(object sender, RoutedEventArgs e) =>
+        ToggleDropTargetRequested?.Invoke(this, EventArgs.Empty);
 
     public async Task InitializeViewModelAsync()
     {

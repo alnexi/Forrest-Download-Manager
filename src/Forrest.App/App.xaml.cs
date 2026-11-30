@@ -17,6 +17,9 @@ public partial class App : Application
     private Mutex? _singleInstanceMutex;
     private ServiceProvider? _services;
     private NamedPipeIpcServer? _ipcServer;
+    private TrayIconService? _trayIcon;
+    private DropTargetWindow? _dropTargetWindow;
+    private bool _isDropTargetVisible;
     private MainWindow? _mainWindow;
 
     public App()
@@ -66,8 +69,11 @@ public partial class App : Application
             themeService);
 
         _mainWindow.Closed += OnMainWindowClosed;
+        _mainWindow.ToggleDropTargetRequested += (_, _) => ToggleDropTargetWindow();
         _mainWindow.Activate();
         await _mainWindow.InitializeViewModelAsync();
+
+        InitializeTrayAndDropTarget(themeService, downloadManager);
 
         _ipcServer = new NamedPipeIpcServer(HandleIpcMessageAsync, pipeName);
         _ipcServer.Start();
@@ -156,10 +162,84 @@ public partial class App : Application
         });
     }
 
+    private void InitializeTrayAndDropTarget(ThemeService themeService, DownloadManager downloadManager)
+    {
+        if (_mainWindow is null) return;
+
+        string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Forrest.ico");
+        _trayIcon = new TrayIconService(icoPath);
+        _trayIcon.ShowMainWindowRequested += (_, _) => BringMainWindowToFront();
+        _trayIcon.ToggleDropTargetRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(ToggleDropTargetWindow);
+        _trayIcon.PauseAllRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(() =>
+            _mainWindow.ViewModel.StopAllCommand.Execute(null));
+        _trayIcon.ExitRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(() => _mainWindow.Close());
+
+        _mainWindow.ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ViewModels.MainViewModel.ActiveCount) or nameof(ViewModels.MainViewModel.GlobalSpeedText))
+            {
+                int active = _mainWindow.ViewModel.ActiveCount;
+                string speed = _mainWindow.ViewModel.GlobalSpeedText;
+                _trayIcon?.UpdateToolTip(active > 0
+                    ? $"ForrestDM • {active} active • {speed}"
+                    : "Forrest Download Manager");
+                _dropTargetWindow?.UpdateLiveStatus(active, speed);
+            }
+        };
+    }
+
+    private void ToggleDropTargetWindow()
+    {
+        if (_mainWindow is null || _services is null) return;
+
+        if (_dropTargetWindow is null)
+        {
+            ThemeService themeService = _services.GetRequiredService<ThemeService>();
+            _dropTargetWindow = new DropTargetWindow(themeService);
+            _dropTargetWindow.OpenMainWindowRequested += (_, _) => BringMainWindowToFront();
+            _dropTargetWindow.HideRequested += (_, _) =>
+            {
+                _dropTargetWindow?.AppWindow.Hide();
+                _isDropTargetVisible = false;
+            };
+            _dropTargetWindow.UrlDropped += (_, url) =>
+            {
+                BringMainWindowToFront();
+                _mainWindow.DispatcherQueue.TryEnqueue(async () =>
+                    await _mainWindow.OpenAddDownloadDialogAsync(initialUrl: url));
+            };
+            _dropTargetWindow.Closed += (_, _) =>
+            {
+                _dropTargetWindow = null;
+                _isDropTargetVisible = false;
+            };
+        }
+
+        if (_isDropTargetVisible)
+        {
+            _dropTargetWindow.AppWindow.Hide();
+            _isDropTargetVisible = false;
+        }
+        else
+        {
+            _dropTargetWindow.UpdateLiveStatus(
+                _mainWindow.ViewModel.ActiveCount,
+                _mainWindow.ViewModel.GlobalSpeedText);
+            _dropTargetWindow.AppWindow.Show();
+            _isDropTargetVisible = true;
+        }
+    }
+
     private async void OnMainWindowClosed(object sender, WindowEventArgs args)
     {
         try
         {
+            _dropTargetWindow?.Close();
+            _dropTargetWindow = null;
+
+            _trayIcon?.Dispose();
+            _trayIcon = null;
+
             if (_ipcServer is not null)
             {
                 await _ipcServer.DisposeAsync();

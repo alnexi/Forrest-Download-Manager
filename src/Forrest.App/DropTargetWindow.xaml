@@ -1,0 +1,61 @@
+<Window
+    x:Class="Forrest.App.DropTargetWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Forrest Drop Target">
+
+    <Grid
+        x:Name="DropRoot"
+        AllowDrop="True"
+        DragOver="OnDragOver"
+        DragLeave="OnDragLeave"
+        Drop="OnDrop"
+        PointerPressed="OnPointerPressed"
+        PointerMoved="OnPointerMoved"
+        PointerReleased="OnPointerReleased"
+        DoubleTapped="OnDoubleTapped"
+        Background="{StaticResource GlassBackdropBrush}"
+        Padding="6">
+
+        <Grid.ContextFlyout>
+            <MenuFlyout>
+                <MenuFlyoutItem Text="Add URL..." Click="OnAddUrlMenuClicked" />
+                <MenuFlyoutItem Text="Open Forrest" Click="OnOpenMainMenuClicked" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Hide Drop Target" Click="OnHideMenuClicked" />
+            </MenuFlyout>
+        </Grid.ContextFlyout>
+
+        <Border
+            x:Name="TileBorder"
+            Background="{StaticResource GlassCardBrush}"
+            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            BorderThickness="1"
+            CornerRadius="20"
+            Padding="8">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="5">
+                <Border
+                    Width="44"
+                    Height="44"
+                    CornerRadius="12"
+                    BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                    BorderThickness="1"
+                    HorizontalAlignment="Center">
+                    <Image
+                        Source="ms-appx:///Assets/ForrestLogo.png"
+                        Width="40"
+                        Height="40"
+                        Stretch="UniformToFill" />
+                </Border>
+                <TextBlock
+                    x:Name="StatusBadgeText"
+                    Text="Drop URL"
+                    HorizontalAlignment="Center"
+                    FontSize="10"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource GlassTextSecondaryBrush}"
+                    Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
