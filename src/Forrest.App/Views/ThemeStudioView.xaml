@@ -67,7 +67,7 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                             <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Sunlit Day (5%)" Click="OnPresetDayClicked" />
                             <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Twilight (50%)" Click="OnPresetTwilightClicked" />
-                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Moonlit Night (92%)" Click="OnPresetNightClicked" />
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Pitch Black (100%)" Click="OnPresetNightClicked" />
                         </StackPanel>
                     </Grid>
 

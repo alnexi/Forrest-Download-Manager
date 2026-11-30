@@ -5,6 +5,7 @@ using Forrest.Core.Ipc;
 using Forrest.Core.Models;
 using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
+using Forrest.Core.Security;
 using Forrest.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -18,6 +19,7 @@ public partial class App : Application
     private ServiceProvider? _services;
     private NamedPipeIpcServer? _ipcServer;
     private TrayIconService? _trayIcon;
+    private ClipboardMonitorService? _clipboardMonitor;
     private DropTargetWindow? _dropTargetWindow;
     private bool _isDropTargetVisible;
     private MainWindow? _mainWindow;
@@ -70,10 +72,12 @@ public partial class App : Application
 
         _mainWindow.Closed += OnMainWindowClosed;
         _mainWindow.ToggleDropTargetRequested += (_, _) => ToggleDropTargetWindow();
+        _mainWindow.SettingsApplied += async (_, _) => await SyncClipboardMonitorAsync();
         _mainWindow.Activate();
         await _mainWindow.InitializeViewModelAsync();
 
         InitializeTrayAndDropTarget(themeService, downloadManager);
+        await InitializeClipboardAndStartupOverlaysAsync();
 
         _ipcServer = new NamedPipeIpcServer(HandleIpcMessageAsync, pipeName);
         _ipcServer.Start();
@@ -94,7 +98,10 @@ public partial class App : Application
         services.AddSingleton<IQueueRepository, SqliteQueueRepository>();
         services.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
         services.AddSingleton<ISiteLoginRepository, SqliteSiteLoginRepository>();
-        services.AddSingleton(sp => new UrlProber(sp.GetRequiredService<ISiteLoginRepository>()));
+        services.AddSingleton(_ => SecretProtectorFactory.CreateDefault());
+        services.AddSingleton(sp => new UrlProber(
+            sp.GetRequiredService<ISiteLoginRepository>(),
+            sp.GetRequiredService<ISecretProtector>()));
         services.AddSingleton(sp => new DownloadManager(
             sp.GetRequiredService<ForrestDatabase>(),
             sp.GetRequiredService<IDownloadRepository>(),
@@ -102,12 +109,16 @@ public partial class App : Application
             sp.GetRequiredService<IQueueRepository>(),
             sp.GetRequiredService<ISettingsRepository>(),
             ownsDatabase: false,
-            siteLogins: sp.GetRequiredService<ISiteLoginRepository>()));
+            siteLogins: sp.GetRequiredService<ISiteLoginRepository>(),
+            secretProtector: sp.GetRequiredService<ISecretProtector>()));
         services.AddSingleton(sp => new QueueSchedulerService(
             sp.GetRequiredService<IQueueRepository>(),
             sp.GetRequiredService<IDownloadRepository>(),
             sp.GetRequiredService<DownloadManager>()));
         services.AddSingleton<ThemeService>();
+        services.AddTransient<ViewModels.SchedulerViewModel>();
+        services.AddTransient<ViewModels.SiteGrabberViewModel>();
+        services.AddTransient<ViewModels.SettingsViewModel>();
     }
 
     private Task<IpcEnvelope> HandleIpcMessageAsync(IpcEnvelope envelope, CancellationToken ct)
@@ -172,7 +183,7 @@ public partial class App : Application
         _trayIcon.ToggleDropTargetRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(ToggleDropTargetWindow);
         _trayIcon.PauseAllRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(() =>
             _mainWindow.ViewModel.StopAllCommand.Execute(null));
-        _trayIcon.ExitRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(() => _mainWindow.Close());
+        _trayIcon.ExitRequested += (_, _) => _mainWindow.DispatcherQueue.TryEnqueue(() => _mainWindow.RequestRealExit());
 
         _mainWindow.ViewModel.PropertyChanged += (_, e) =>
         {
@@ -186,6 +197,35 @@ public partial class App : Application
                 _dropTargetWindow?.UpdateLiveStatus(active, speed);
             }
         };
+    }
+
+    private async Task InitializeClipboardAndStartupOverlaysAsync()
+    {
+        if (_mainWindow is null || _services is null) return;
+
+        ICategoryRepository catRepo = _services.GetRequiredService<ICategoryRepository>();
+        _clipboardMonitor = new ClipboardMonitorService(catRepo, _mainWindow.DispatcherQueue);
+        _clipboardMonitor.DownloadUrlDetected += (_, url) =>
+        {
+            BringMainWindowToFront();
+            _mainWindow.DispatcherQueue.TryEnqueue(async () =>
+                await _mainWindow.OpenAddDownloadDialogAsync(initialUrl: url));
+        };
+
+        await SyncClipboardMonitorAsync();
+
+        ISettingsRepository settings = _services.GetRequiredService<ISettingsRepository>();
+        if (await settings.GetBoolAsync(SettingKeys.ShowDropTargetOnStartup, false))
+        {
+            ToggleDropTargetWindow();
+        }
+    }
+
+    private async Task SyncClipboardMonitorAsync()
+    {
+        if (_clipboardMonitor is null || _services is null) return;
+        ISettingsRepository settings = _services.GetRequiredService<ISettingsRepository>();
+        _clipboardMonitor.IsEnabled = await settings.GetBoolAsync(SettingKeys.AutoMonitorClipboard, false);
     }
 
     private void ToggleDropTargetWindow()
@@ -204,9 +244,18 @@ public partial class App : Application
             };
             _dropTargetWindow.UrlDropped += (_, url) =>
             {
+                _clipboardMonitor?.SuppressNextUrl(url);
                 BringMainWindowToFront();
                 _mainWindow.DispatcherQueue.TryEnqueue(async () =>
                     await _mainWindow.OpenAddDownloadDialogAsync(initialUrl: url));
+            };
+            _dropTargetWindow.MultipleUrlsDropped += (_, urls) =>
+            {
+                BringMainWindowToFront();
+                _mainWindow.DispatcherQueue.TryEnqueue(async () =>
+                    await _mainWindow.OpenBatchDownloadDialogAsync(
+                        string.Join(Environment.NewLine, urls),
+                        preferClipboardTab: true));
             };
             _dropTargetWindow.Closed += (_, _) =>
             {
@@ -230,7 +279,7 @@ public partial class App : Application
         }
     }
 
-    private async void OnMainWindowClosed(object sender, WindowEventArgs args)
+    private void OnMainWindowClosed(object sender, WindowEventArgs args)
     {
         try
         {
@@ -240,15 +289,21 @@ public partial class App : Application
             _trayIcon?.Dispose();
             _trayIcon = null;
 
-            if (_ipcServer is not null)
-            {
-                await _ipcServer.DisposeAsync();
-            }
+            _clipboardMonitor?.Dispose();
+            _clipboardMonitor = null;
 
-            if (_services is not null)
+            Task.Run(async () =>
             {
-                await _services.DisposeAsync();
-            }
+                if (_ipcServer is not null)
+                {
+                    await _ipcServer.DisposeAsync().ConfigureAwait(false);
+                }
+
+                if (_services is not null)
+                {
+                    await _services.DisposeAsync().ConfigureAwait(false);
+                }
+            }).Wait(TimeSpan.FromSeconds(3));
         }
         catch
         {
@@ -256,9 +311,19 @@ public partial class App : Application
         }
         finally
         {
-            _singleInstanceMutex?.ReleaseMutex();
+            try
+            {
+                _singleInstanceMutex?.ReleaseMutex();
+            }
+            catch
+            {
+                // Ignore if already released or different thread context
+            }
+
             _singleInstanceMutex?.Dispose();
             _singleInstanceMutex = null;
+            Exit();
+            Environment.Exit(0);
         }
     }
 

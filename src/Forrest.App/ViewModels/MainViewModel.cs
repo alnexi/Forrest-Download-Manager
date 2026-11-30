@@ -8,6 +8,7 @@ using Forrest.Core.Models;
 using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
 using Forrest.Core.Theming;
+using Forrest.Core.Transfer;
 using Microsoft.UI.Dispatching;
 
 namespace Forrest.App.ViewModels;
@@ -15,6 +16,8 @@ namespace Forrest.App.ViewModels;
 public enum WorkspaceSection
 {
     Downloads,
+    Scheduler,
+    SiteGrabber,
     ThemeStudio,
     Settings
 }
@@ -151,6 +154,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _activeSection, value))
             {
                 OnPropertyChanged(nameof(IsDownloadsSection));
+                OnPropertyChanged(nameof(IsSchedulerSection));
+                OnPropertyChanged(nameof(IsSiteGrabberSection));
                 OnPropertyChanged(nameof(IsThemeStudioSection));
                 OnPropertyChanged(nameof(IsSettingsSection));
             }
@@ -158,6 +163,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public bool IsDownloadsSection => _activeSection == WorkspaceSection.Downloads;
+    public bool IsSchedulerSection => _activeSection == WorkspaceSection.Scheduler;
+    public bool IsSiteGrabberSection => _activeSection == WorkspaceSection.SiteGrabber;
     public bool IsThemeStudioSection => _activeSection == WorkspaceSection.ThemeStudio;
     public bool IsSettingsSection => _activeSection == WorkspaceSection.Settings;
 
@@ -402,7 +409,143 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowSettings() => ActiveSection = WorkspaceSection.Settings;
 
     [RelayCommand]
+    private void ShowScheduler() => ActiveSection = WorkspaceSection.Scheduler;
+
+    [RelayCommand]
+    private void ShowSiteGrabber() => ActiveSection = WorkspaceSection.SiteGrabber;
+
+    [RelayCommand]
     private void ShowDownloads() => ActiveSection = WorkspaceSection.Downloads;
+
+    public async Task RefreshCategoriesAndQueuesAsync()
+    {
+        Categories = await _categoriesRepo.GetAllAsync();
+        Queues = await _queuesRepo.GetAllAsync();
+
+        _categoryNames.Clear();
+        foreach (Category cat in Categories) _categoryNames[cat.Id] = cat.Name;
+
+        _queueNames.Clear();
+        foreach (DownloadQueue q in Queues) _queueNames[q.Id] = q.Name;
+
+        CategoryFilters.Clear();
+        foreach (Category cat in Categories)
+        {
+            CategoryFilters.Add(new SidebarFilterItem
+            {
+                Kind = SidebarFilterKind.Category,
+                EntityId = cat.Id,
+                Title = cat.Name,
+                Glyph = Formatters.GetCategoryGlyph(cat.Name)
+            });
+        }
+
+        QueueFilters.Clear();
+        foreach (DownloadQueue q in Queues)
+        {
+            QueueFilters.Add(new SidebarFilterItem
+            {
+                Kind = SidebarFilterKind.Queue,
+                EntityId = q.Id,
+                Title = q.Name,
+                Glyph = "\uE902"
+            });
+        }
+
+        foreach (DownloadItemViewModel vm in _itemsById.Values)
+        {
+            if (vm.CategoryId.HasValue && _categoryNames.TryGetValue(vm.CategoryId.Value, out string? cn))
+                vm.CategoryName = cn;
+            if (vm.QueueId.HasValue && _queueNames.TryGetValue(vm.QueueId.Value, out string? qn))
+                vm.QueueName = qn;
+        }
+
+        GlobalSpeedLimitBytesPerSec = _downloadManager.GlobalSpeedLimitBytesPerSec;
+        UpdateCountsAndGlobalSpeed();
+    }
+
+    public ForrestExportPackage BuildExportPackage(bool selectedOnly)
+    {
+        IEnumerable<DownloadItemViewModel> source = selectedOnly && _selectedDownload is not null
+            ? [_selectedDownload]
+            : VisibleDownloads;
+
+        List<TransferDownloadEntry> entries = source.Select(vm => new TransferDownloadEntry
+        {
+            Url = vm.Url,
+            FileName = vm.FileName,
+            Referer = vm.Model.Referer,
+            UserAgent = vm.Model.UserAgent,
+            Description = vm.Description,
+            CategoryName = vm.CategoryName,
+            QueueName = vm.QueueName,
+            SaveDirectory = vm.SaveDirectory,
+            MaxConnections = vm.Model.MaxConnections,
+            ExpectedSha256 = vm.Model.ExpectedSha256
+        }).ToList();
+
+        return new ForrestExportPackage
+        {
+            Categories = Categories,
+            Queues = Queues,
+            Entries = entries
+        };
+    }
+
+    public async Task<int> ImportTransferEntriesAsync(IReadOnlyList<TransferDownloadEntry> entries, bool startImmediately = false)
+    {
+        int imported = 0;
+        foreach (TransferDownloadEntry entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Url)) continue;
+
+            Dictionary<string, string>? cookies = null;
+            if (!string.IsNullOrWhiteSpace(entry.CookieHeader))
+            {
+                cookies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string pair in entry.CookieHeader.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    int eq = pair.IndexOf('=');
+                    if (eq > 0) cookies[pair[..eq].Trim()] = pair[(eq + 1)..].Trim();
+                }
+            }
+
+            long? catId = !string.IsNullOrWhiteSpace(entry.CategoryName)
+                ? Categories.FirstOrDefault(c => string.Equals(c.Name, entry.CategoryName, StringComparison.OrdinalIgnoreCase))?.Id
+                : null;
+            long? qId = !string.IsNullOrWhiteSpace(entry.QueueName)
+                ? Queues.FirstOrDefault(q => string.Equals(q.Name, entry.QueueName, StringComparison.OrdinalIgnoreCase))?.Id
+                : null;
+
+            var opts = new DownloadRequestOptions
+            {
+                PreferredFileName = entry.FileName,
+                Referer = entry.Referer,
+                Cookies = cookies,
+                UserAgent = entry.UserAgent,
+                BasicAuthUsername = entry.Username,
+                BasicAuthPassword = entry.Password,
+                Description = entry.Description,
+                SaveDirectory = entry.SaveDirectory,
+                MaxConnections = entry.MaxConnections,
+                ExpectedSha256 = entry.ExpectedSha256,
+                CategoryId = catId,
+                QueueId = qId
+            };
+
+            try
+            {
+                await EnqueueFromDialogAsync(entry.Url, opts, startImmediately);
+                imported++;
+            }
+            catch
+            {
+                // Skip unreachable entries while continuing import batch
+            }
+        }
+
+        return imported;
+    }
 
     [RelayCommand]
     private void ToggleViewMode() => IsTableView = !IsTableView;

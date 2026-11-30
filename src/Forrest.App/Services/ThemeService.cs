@@ -37,6 +37,10 @@ public sealed class ThemeService
             .GetAsync(SettingKeys.ThemeCelestialPosition, cancellationToken)
             .ConfigureAwait(false);
 
+        string? migrated = await _settings
+            .GetAsync(SettingKeys.PitchBlackDefaultApplied, cancellationToken)
+            .ConfigureAwait(false);
+
         double initial = double.TryParse(
             stored,
             System.Globalization.NumberStyles.Float,
@@ -44,6 +48,20 @@ public sealed class ThemeService
             out double parsed)
             ? Math.Clamp(parsed, 0.0, 1.0)
             : ForestThemePaletteEngine.DefaultPosition;
+
+        if (!string.Equals(migrated, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            if (stored is null || Math.Abs(initial - 0.90) < 0.015)
+            {
+                initial = ForestThemePaletteEngine.DefaultPosition;
+                await _settings.SetAsync(
+                    SettingKeys.ThemeCelestialPosition,
+                    initial.ToString("F3", System.Globalization.CultureInfo.InvariantCulture),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            await _settings.SetAsync(SettingKeys.PitchBlackDefaultApplied, "true", cancellationToken).ConfigureAwait(false);
+        }
 
         SetPosition(initial, persist: false);
     }

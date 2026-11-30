@@ -72,5 +72,5 @@ public sealed partial class ThemeStudioView : UserControl
 
     private void OnPresetDayClicked(object sender, RoutedEventArgs e) => _themeService?.SetPosition(0.05, persist: true);
     private void OnPresetTwilightClicked(object sender, RoutedEventArgs e) => _themeService?.SetPosition(0.50, persist: true);
-    private void OnPresetNightClicked(object sender, RoutedEventArgs e) => _themeService?.SetPosition(0.92, persist: true);
+    private void OnPresetNightClicked(object sender, RoutedEventArgs e) => _themeService?.SetPosition(1.00, persist: true);
 }

@@ -1,19 +1,26 @@
 using Forrest.App.Dialogs;
 using Forrest.App.Services;
 using Forrest.App.ViewModels;
+using Forrest.App.Views;
 using Forrest.Core.Engine;
 using Forrest.Core.Models;
 using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
+using Forrest.Core.Security;
 using Forrest.Core.Services;
 using Forrest.Core.Theming;
+using Forrest.Core.Transfer;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 using Windows.System;
 using WinRT.Interop;
 
@@ -24,8 +31,14 @@ public sealed partial class MainWindow : Window
     private readonly IServiceProvider _services;
     private readonly DownloadManager _downloadManager;
     private readonly ISettingsRepository _settings;
+    private readonly ISecretProtector _secretProtector;
     private readonly UrlProber _prober;
     private readonly ThemeService _themeService;
+    private readonly SchedulerView _schedulerView;
+    private readonly SiteGrabberView _siteGrabberView;
+    private readonly SettingsView _settingsView;
+    private bool _allowRealExit;
+    private bool _minimizeToTrayOnClose;
 
     public MainWindow(
         IServiceProvider services,
@@ -40,6 +53,7 @@ public sealed partial class MainWindow : Window
         _services = services;
         _downloadManager = downloadManager;
         _settings = settings;
+        _secretProtector = services.GetRequiredService<ISecretProtector>();
         _prober = prober;
         _themeService = themeService;
 
@@ -52,7 +66,27 @@ public sealed partial class MainWindow : Window
             themeService,
             DispatcherQueue);
 
+        _schedulerView = new SchedulerView(services.GetRequiredService<SchedulerViewModel>());
+        _siteGrabberView = new SiteGrabberView(services.GetRequiredService<SiteGrabberViewModel>());
+        _settingsView = new SettingsView(services.GetRequiredService<SettingsViewModel>());
+
         InitializeComponent();
+
+        SchedulerHost.Content = _schedulerView;
+        SiteGrabberHost.Content = _siteGrabberView;
+        SettingsHost.Content = _settingsView;
+
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        _settingsView.SetOwnerWindowHandle(hwnd);
+
+        _siteGrabberView.ViewModel.StatusNotification += (_, msg) =>
+            DispatcherQueue.TryEnqueue(() => ViewModel.ShowBanner(msg));
+        _settingsView.ViewModel.SettingsApplied += async (_, _) =>
+        {
+            _minimizeToTrayOnClose = _settingsView.ViewModel.MinimizeToTrayOnClose;
+            await ViewModel.RefreshCategoriesAndQueuesAsync();
+            SettingsApplied?.Invoke(this, EventArgs.Empty);
+        };
 
         string icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Forrest.ico");
         if (File.Exists(icoPath))
@@ -92,6 +126,14 @@ public sealed partial class MainWindow : Window
             else if (e.PropertyName == nameof(MainViewModel.ActiveSection))
             {
                 ThemeStudio.SetActive(ViewModel.IsThemeStudioSection);
+                if (ViewModel.IsSchedulerSection)
+                {
+                    _ = _schedulerView.ViewModel.LoadAsync();
+                }
+                else if (ViewModel.IsSettingsSection)
+                {
+                    _ = _settingsView.ViewModel.LoadAsync();
+                }
             }
         };
 
@@ -107,12 +149,33 @@ public sealed partial class MainWindow : Window
             ThemeStudio.SetActive(active && ViewModel.IsThemeStudioSection);
         };
 
-        Closed += (_, _) => ViewModel.Dispose();
+        AppWindow.Closing += OnAppWindowClosing;
+        Closed += (_, _) =>
+        {
+            _siteGrabberView.ViewModel.Dispose();
+            ViewModel.Dispose();
+        };
     }
 
     public MainViewModel ViewModel { get; }
 
     public event EventHandler? ToggleDropTargetRequested;
+    public event EventHandler? SettingsApplied;
+
+    public void RequestRealExit()
+    {
+        _allowRealExit = true;
+        Close();
+    }
+
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_minimizeToTrayOnClose && !_allowRealExit)
+        {
+            args.Cancel = true;
+            sender.Hide();
+        }
+    }
 
     private void OnToggleDropTargetClicked(object sender, RoutedEventArgs e) =>
         ToggleDropTargetRequested?.Invoke(this, EventArgs.Empty);
@@ -120,6 +183,9 @@ public sealed partial class MainWindow : Window
     public async Task InitializeViewModelAsync()
     {
         await ViewModel.LoadAsync();
+        await _schedulerView.ViewModel.LoadAsync();
+        await _settingsView.ViewModel.LoadAsync();
+        _minimizeToTrayOnClose = _settingsView.ViewModel.MinimizeToTrayOnClose;
         InspectorPanel.BindDownload(ViewModel.SelectedDownload);
     }
 
@@ -143,12 +209,13 @@ public sealed partial class MainWindow : Window
         }
 
         int defaultMaxConn = await _settings.GetIntAsync(SettingKeys.DefaultMaxConnections, 8);
+        DownloadRequestOptions mergedPrefill = await MergeGlobalDefaultsAsync(prefill);
         var addVm = new AddDownloadViewModel(
             _prober,
             ViewModel.Categories,
             ViewModel.Queues,
             defaultMaxConn,
-            prefill,
+            mergedPrefill,
             initialUrl);
 
         nint hwnd = WindowNative.GetWindowHandle(this);
@@ -164,13 +231,116 @@ public sealed partial class MainWindow : Window
             bool startNow = result == ContentDialogResult.Primary;
             try
             {
-                await ViewModel.EnqueueFromDialogAsync(addVm.Url.Trim(), addVm.BuildOptions(), startNow);
+                DownloadRequestOptions finalOptions = await MergeGlobalDefaultsAsync(addVm.BuildOptions());
+                await ViewModel.EnqueueFromDialogAsync(addVm.Url.Trim(), finalOptions, startNow);
             }
             catch (Exception ex)
             {
                 ViewModel.ShowBanner($"Failed to add download: {ex.Message}");
             }
         }
+    }
+
+    public async Task OpenBatchDownloadDialogAsync(string? initialText = null, bool preferClipboardTab = false)
+    {
+        if (string.IsNullOrWhiteSpace(initialText))
+        {
+            try
+            {
+                DataPackageView view = Clipboard.GetContent();
+                if (view.Contains(StandardDataFormats.Text))
+                {
+                    initialText = await view.GetTextAsync();
+                }
+            }
+            catch
+            {
+                // Ignore clipboard lock
+            }
+        }
+
+        var batchVm = new BatchDownloadViewModel(ViewModel.Categories, ViewModel.Queues, initialText, preferClipboardTab);
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        var dialog = new BatchDownloadDialog(batchVm, hwnd)
+        {
+            XamlRoot = RootShell.XamlRoot,
+            RequestedTheme = _themeService.CurrentPalette.IsDarkMode ? ElementTheme.Dark : ElementTheme.Light
+        };
+
+        ContentDialogResult result = await dialog.ShowAsync();
+        if (result is ContentDialogResult.Primary or ContentDialogResult.Secondary && batchVm.CanEnqueue)
+        {
+            bool startAll = result == ContentDialogResult.Primary;
+            IReadOnlyList<string> urls = batchVm.GetUrlsToEnqueue();
+            DownloadRequestOptions baseOpts = await MergeGlobalDefaultsAsync(new DownloadRequestOptions
+            {
+                CategoryId = batchVm.SelectedCategory?.Id,
+                QueueId = batchVm.SelectedQueue?.Id,
+                SaveDirectory = string.IsNullOrWhiteSpace(batchVm.SaveDirectory) ? null : batchVm.SaveDirectory.Trim()
+            });
+
+            int added = 0;
+            foreach (string url in urls)
+            {
+                try
+                {
+                    await ViewModel.EnqueueFromDialogAsync(url, baseOpts, startAll);
+                    added++;
+                }
+                catch
+                {
+                    // Continue remaining batch URLs
+                }
+            }
+
+            ViewModel.ShowBanner($"Batch enqueue complete: {added}/{urls.Count} download(s) added.");
+        }
+    }
+
+    private async Task<DownloadRequestOptions> MergeGlobalDefaultsAsync(DownloadRequestOptions? baseOpts)
+    {
+        DownloadRequestOptions opts = baseOpts ?? new DownloadRequestOptions();
+
+        if (opts.Proxy is null)
+        {
+            string? ptRaw = await _settings.GetAsync(SettingKeys.ProxyTypeSetting);
+            if (Enum.TryParse<ProxyType>(ptRaw, out ProxyType pt) && pt != ProxyType.System)
+            {
+                string? host = await _settings.GetAsync(SettingKeys.ProxyHost);
+                string? portText = await _settings.GetAsync(SettingKeys.ProxyPort);
+                string? user = await _settings.GetAsync(SettingKeys.ProxyUsername);
+                string? encPass = await _settings.GetAsync(SettingKeys.ProxyEncryptedPassword);
+                string? pass = null;
+                if (!string.IsNullOrWhiteSpace(encPass))
+                {
+                    try { pass = _secretProtector.Unprotect(encPass); } catch { }
+                }
+
+                int? port = int.TryParse(portText, out int p) ? p : null;
+                opts = opts with
+                {
+                    Proxy = new ProxyConfiguration
+                    {
+                        Type = pt,
+                        Host = host,
+                        Port = port,
+                        Username = user,
+                        Password = pass
+                    }
+                };
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(opts.UserAgent))
+        {
+            string? defaultUa = await _settings.GetAsync(SettingKeys.DefaultUserAgent);
+            if (!string.IsNullOrWhiteSpace(defaultUa))
+            {
+                opts = opts with { UserAgent = defaultUa };
+            }
+        }
+
+        return opts;
     }
 
     private void UpdateAmbientAuras(ForestThemePalette p)
@@ -251,10 +421,89 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPhase2BToolClicked(object sender, RoutedEventArgs e)
+    private async void OnOpenSchedulerClicked(object sender, RoutedEventArgs e)
     {
-        string tool = (sender as FrameworkElement)?.Tag?.ToString() ?? "Tool";
-        ViewModel.ShowBanner($"{tool} interface is scheduled for Phase 2B. Core backend engine support is already active in Forrest.Core.");
+        ViewModel.ShowSchedulerCommand.Execute(null);
+        await _schedulerView.ViewModel.LoadAsync();
+    }
+
+    private async void OnOpenBatchDialogClicked(object sender, RoutedEventArgs e) =>
+        await OpenBatchDownloadDialogAsync();
+
+    private void OnOpenSiteGrabberClicked(object sender, RoutedEventArgs e) =>
+        ViewModel.ShowSiteGrabberCommand.Execute(null);
+
+    private async void OnImportListClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add(".ef2");
+        picker.FileTypeFilter.Add(".txt");
+        picker.FileTypeFilter.Add(".json");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+        StorageFile? file = await picker.PickSingleFileAsync();
+        if (file is null) return;
+
+        try
+        {
+            string content = await File.ReadAllTextAsync(file.Path);
+            IReadOnlyList<TransferDownloadEntry> entries = Path.GetExtension(file.Path).ToLowerInvariant() switch
+            {
+                ".ef2" => DownloadListTransferService.ParseEf2(content),
+                ".json" => DownloadListTransferService.ParseJson(content).Entries,
+                _ => DownloadListTransferService.ParseText(content)
+            };
+
+            int count = await ViewModel.ImportTransferEntriesAsync(entries, startImmediately: false);
+            ViewModel.ShowBanner($"Imported {count} of {entries.Count} download(s) from '{file.Name}'.");
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ShowBanner($"Import failed: {ex.Message}");
+        }
+    }
+
+    private async void OnExportAllEf2Clicked(object sender, RoutedEventArgs e) =>
+        await ExportListAsync("forrest-downloads.ef2", ".ef2", selectedOnly: false);
+
+    private async void OnExportAllTxtClicked(object sender, RoutedEventArgs e) =>
+        await ExportListAsync("forrest-downloads.txt", ".txt", selectedOnly: false);
+
+    private async void OnExportAllJsonClicked(object sender, RoutedEventArgs e) =>
+        await ExportListAsync("forrest-downloads.json", ".json", selectedOnly: false);
+
+    private async void OnExportSelectedEf2Clicked(object sender, RoutedEventArgs e) =>
+        await ExportListAsync("forrest-selected.ef2", ".ef2", selectedOnly: true);
+
+    private async Task ExportListAsync(string defaultName, string ext, bool selectedOnly)
+    {
+        ForrestExportPackage pkg = ViewModel.BuildExportPackage(selectedOnly);
+        if (pkg.Entries.Count == 0)
+        {
+            ViewModel.ShowBanner("No downloads to export.");
+            return;
+        }
+
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = Path.GetFileNameWithoutExtension(defaultName)
+        };
+        picker.FileTypeChoices.Add($"{ext.TrimStart('.').ToUpperInvariant()} File", [ext]);
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+        StorageFile? file = await picker.PickSaveFileAsync();
+        if (file is null) return;
+
+        string serialized = ext.ToLowerInvariant() switch
+        {
+            ".ef2" => DownloadListTransferService.SerializeEf2(pkg.Entries),
+            ".json" => DownloadListTransferService.SerializeJson(pkg),
+            _ => DownloadListTransferService.SerializeText(pkg.Entries)
+        };
+
+        await File.WriteAllTextAsync(file.Path, serialized);
+        ViewModel.ShowBanner($"Exported {pkg.Entries.Count} download(s) to '{file.Name}'.");
     }
 
     private void OnTableSortClicked(object sender, RoutedEventArgs e)

@@ -63,6 +63,7 @@ public sealed partial class DropTargetWindow : Window
     }
 
     public event EventHandler<string?>? UrlDropped;
+    public event EventHandler<IReadOnlyList<string>>? MultipleUrlsDropped;
     public event EventHandler? OpenMainWindowRequested;
     public event EventHandler? HideRequested;
 
@@ -113,25 +114,28 @@ public sealed partial class DropTargetWindow : Window
     {
         TileBorder.BorderBrush = Application.Current.Resources["GlassSpecularRimBrush"] as Brush;
 
-        string? url = null;
         if (e.DataView.Contains(StandardDataFormats.WebLink))
         {
             Uri? uri = await e.DataView.GetWebLinkAsync();
-            url = uri?.AbsoluteUri;
+            if (uri is not null)
+            {
+                UrlDropped?.Invoke(this, uri.AbsoluteUri);
+            }
+            return;
         }
-        else if (e.DataView.Contains(StandardDataFormats.Text))
+
+        if (e.DataView.Contains(StandardDataFormats.Text))
         {
             string text = await e.DataView.GetTextAsync();
             IReadOnlyList<string> urls = UrlListExtractor.ExtractUrls(text);
-            if (urls.Count > 0)
+            if (urls.Count > 1)
             {
-                url = urls[0];
+                MultipleUrlsDropped?.Invoke(this, urls);
             }
-        }
-
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-            UrlDropped?.Invoke(this, url);
+            else if (urls.Count == 1)
+            {
+                UrlDropped?.Invoke(this, urls[0]);
+            }
         }
     }
 

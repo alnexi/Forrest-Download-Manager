@@ -251,7 +251,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         }
 
         bool isResume = item.DownloadedBytes > 0 && File.Exists(item.TempFilePath);
-        LaunchDownloadTask(item, isResume);
+        await LaunchDownloadTask(item, isResume).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task PauseDownloadAsync(Guid downloadId, CancellationToken cancellationToken = default)
@@ -301,7 +301,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             return;
         }
 
-        LaunchDownloadTask(item, isResume: true);
+        await LaunchDownloadTask(item, isResume: true).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task CancelDownloadAsync(
@@ -566,7 +566,9 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
 
                 if (_autoPumpEligible.TryRemove(item.Id, out _) && !_active.ContainsKey(item.Id))
                 {
-                    LaunchDownloadTask(item, isResume: item.DownloadedBytes > 0 && File.Exists(item.TempFilePath));
+                    await LaunchDownloadTask(item, isResume: item.DownloadedBytes > 0 && File.Exists(item.TempFilePath))
+                        .WaitAsync(cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
         }
@@ -576,16 +578,17 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         }
     }
 
-    private void LaunchDownloadTask(DownloadItem item, bool isResume)
+    private Task LaunchDownloadTask(DownloadItem item, bool isResume)
     {
         var ctx = new ActiveDownloadContext(item);
         if (!_active.TryAdd(item.Id, ctx))
         {
             ctx.Dispose();
-            return;
+            return Task.CompletedTask;
         }
 
         ctx.ExecutionTask = Task.Run(() => ExecuteDownloadAsync(ctx, isResume), CancellationToken.None);
+        return ctx.InitialTransitionTcs.Task;
     }
 
     private async Task ExecuteDownloadAsync(ActiveDownloadContext ctx, bool isResume)
@@ -619,6 +622,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             if (isResume && item.SupportsResume && File.Exists(item.TempFilePath))
             {
                 TransitionState(item, DownloadStatus.Probing);
+                ctx.InitialTransitionTcs.TrySetResult();
                 await _downloads.UpdateAsync(item, ct).ConfigureAwait(false);
 
                 UrlProbeResult probe = await ProbeWithRetryAsync(item.Url, requestOptions, ct).ConfigureAwait(false);
@@ -664,6 +668,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
             }
 
             TransitionState(item, DownloadStatus.Downloading);
+            ctx.InitialTransitionTcs.TrySetResult();
             await _downloads.UpdateAsync(item, ct).ConfigureAwait(false);
 
             Directory.CreateDirectory(item.SaveDirectory);
@@ -834,6 +839,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         }
         finally
         {
+            ctx.InitialTransitionTcs.TrySetResult();
             if (ownsClient)
             {
                 client.Dispose();
@@ -1469,6 +1475,7 @@ public sealed class DownloadManager : IAsyncDisposable, IDisposable
         public StopReason StopReason { get; set; } = StopReason.Pause;
         public bool DeleteTempOnCancel { get; set; }
         public Task ExecutionTask { get; set; } = Task.CompletedTask;
+        public TaskCompletionSource InitialTransitionTcs { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void Dispose()
         {

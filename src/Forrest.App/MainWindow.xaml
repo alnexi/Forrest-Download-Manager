@@ -364,17 +364,33 @@
                                 Content="Delete" />
                         </StackPanel>
 
-                        <!-- Phase 2B Tool Hooks + View Switcher + Inspector Toggle -->
+                        <!-- IDM Tools + Import/Export + View Switcher + Inspector Toggle -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Scheduler (Phase 2B)" Click="OnPhase2BToolClicked" Tag="Scheduler">
+                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Queue Scheduler" Click="OnOpenSchedulerClicked">
                                 <FontIcon Glyph="&#xE823;" FontSize="14" />
                             </Button>
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Batch URLs (Phase 2B)" Click="OnPhase2BToolClicked" Tag="Batch Parser">
+                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Batch Download" Click="OnOpenBatchDialogClicked">
                                 <FontIcon Glyph="&#xE8FD;" FontSize="14" />
                             </Button>
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Site Grabber (Phase 2B)" Click="OnPhase2BToolClicked" Tag="Site Grabber">
+                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Site Grabber" Click="OnOpenSiteGrabberClicked">
                                 <FontIcon Glyph="&#xE774;" FontSize="14" />
                             </Button>
+                            <DropDownButton Style="{StaticResource GlassSecondaryPillButtonStyle}" ToolTipService.ToolTip="Import / Export Download Lists">
+                                <DropDownButton.Content>
+                                    <FontIcon Glyph="&#xE8AB;" FontSize="13" />
+                                </DropDownButton.Content>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Text="Import (.ef2 / .txt / .json)..." Click="OnImportListClicked" />
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Export All (.ef2)..." Click="OnExportAllEf2Clicked" />
+                                        <MenuFlyoutItem Text="Export All (.txt)..." Click="OnExportAllTxtClicked" />
+                                        <MenuFlyoutItem Text="Export All (.json)..." Click="OnExportAllJsonClicked" />
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Export Selected (.ef2)..." Click="OnExportSelectedEf2Clicked" />
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
                             <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Toggle Floating Drop Target" Click="OnToggleDropTargetClicked">
                                 <FontIcon Glyph="&#xE8A7;" FontSize="14" />
                             </Button>
@@ -705,34 +721,31 @@
                         </Grid>
                     </Grid>
 
-                    <!-- 2. Theme Studio Workspace -->
+                    <!-- 2. Queue & Scheduler Manager -->
+                    <ContentControl
+                        x:Name="SchedulerHost"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        Visibility="{x:Bind ViewModel.IsSchedulerSection, Mode=OneWay}" />
+
+                    <!-- 3. Site Grabber Workspace -->
+                    <ContentControl
+                        x:Name="SiteGrabberHost"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        Visibility="{x:Bind ViewModel.IsSiteGrabberSection, Mode=OneWay}" />
+
+                    <!-- 4. Theme Studio Workspace -->
                     <views:ThemeStudioView
                         x:Name="ThemeStudio"
                         Visibility="{x:Bind ViewModel.IsThemeStudioSection, Mode=OneWay}" />
 
-                    <!-- 3. Settings Placeholder View (Ready for Phase 2B) -->
-                    <ScrollViewer Visibility="{x:Bind ViewModel.IsSettingsSection, Mode=OneWay}" Padding="24">
-                        <Border
-                            MaxWidth="720"
-                            Background="{StaticResource GlassCardBrush}"
-                            BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                            BorderThickness="1"
-                            CornerRadius="18"
-                            Padding="24">
-                            <StackPanel Spacing="12">
-                                <TextBlock Text="Settings &amp; Integrations" Style="{StaticResource DisplayTitleStyle}" />
-                                <TextBlock
-                                    Text="Forrest operates 100% locally with zero telemetry or cloud dependencies. Full settings panels for Connections, Categories, Site Logins, Proxy, and Antivirus scanning will land in Phase 2B."
-                                    TextWrapping="Wrap"
-                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                <Button
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource GlassPrimaryPillButtonStyle}"
-                                    Content="Back to Downloads"
-                                    Command="{x:Bind ViewModel.ShowDownloadsCommand}" />
-                            </StackPanel>
-                        </Border>
-                    </ScrollViewer>
+                    <!-- 5. Full Settings & Integrations View -->
+                    <ContentControl
+                        x:Name="SettingsHost"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        Visibility="{x:Bind ViewModel.IsSettingsSection, Mode=OneWay}" />
                 </Grid>
             </Grid>
 

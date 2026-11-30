@@ -16,6 +16,17 @@ public static class SettingKeys
     public const string AntivirusExecutablePath = "AntivirusExecutablePath";
     public const string AntivirusArgumentsTemplate = "AntivirusArgumentsTemplate";
     public const string ThemeCelestialPosition = "ThemeCelestialPosition";
+    public const string PitchBlackDefaultApplied = "PitchBlackDefaultApplied";
+    public const string LaunchAtStartup = "LaunchAtStartup";
+    public const string MinimizeToTrayOnClose = "MinimizeToTrayOnClose";
+    public const string ShowDropTargetOnStartup = "ShowDropTargetOnStartup";
+    public const string AutoMonitorClipboard = "AutoMonitorClipboard";
+    public const string DefaultUserAgent = "DefaultUserAgent";
+    public const string ProxyTypeSetting = "ProxyType";
+    public const string ProxyHost = "ProxyHost";
+    public const string ProxyPort = "ProxyPort";
+    public const string ProxyUsername = "ProxyUsername";
+    public const string ProxyEncryptedPassword = "ProxyEncryptedPassword";
 }
 
 /// <summary>

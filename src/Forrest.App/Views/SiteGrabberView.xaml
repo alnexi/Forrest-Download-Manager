@@ -1,0 +1,133 @@
+<UserControl
+    x:Class="Forrest.App.Views.SiteGrabberView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Forrest.App.ViewModels">
+
+    <Grid Padding="20,12,20,20" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Config Card -->
+        <Border
+            Grid.Row="0"
+            Background="{StaticResource GlassCardBrush}"
+            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            BorderThickness="1"
+            CornerRadius="16"
+            Padding="16">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox
+                        Grid.Column="0"
+                        PlaceholderText="https://example.com/gallery/"
+                        Text="{x:Bind ViewModel.StartUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button
+                        Grid.Column="1"
+                        Style="{StaticResource GlassPrimaryPillButtonStyle}"
+                        Content="Start Crawl"
+                        IsEnabled="{x:Bind ViewModel.CanStartCrawl, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.StartCrawlCommand}" />
+                    <Button
+                        Grid.Column="2"
+                        Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                        Content="Stop"
+                        IsEnabled="{x:Bind ViewModel.IsCrawling, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.StopCrawlCommand}" />
+                </Grid>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="105" />
+                        <ColumnDefinition Width="115" />
+                        <ColumnDefinition Width="115" />
+                        <ColumnDefinition Width="165" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <NumberBox Grid.Column="0" Header="Depth" Value="{x:Bind ViewModel.MaxDepth, Mode=TwoWay}" Minimum="1" Maximum="5" />
+                    <NumberBox Grid.Column="1" Header="Max Pages" Value="{x:Bind ViewModel.MaxPages, Mode=TwoWay}" Minimum="1" Maximum="2000" />
+                    <NumberBox Grid.Column="2" Header="Concurrency" Value="{x:Bind ViewModel.MaxConcurrency, Mode=TwoWay}" Minimum="1" Maximum="16" />
+                    <ComboBox Grid.Column="3" Header="File Filter" HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ViewModel.PresetIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="All Files" />
+                        <ComboBoxItem Content="Images" />
+                        <ComboBoxItem Content="Video" />
+                        <ComboBoxItem Content="Audio" />
+                        <ComboBoxItem Content="Archives" />
+                        <ComboBoxItem Content="Documents" />
+                        <ComboBoxItem Content="Custom..." />
+                    </ComboBox>
+                    <TextBox Grid.Column="4" Header="Min KB" PlaceholderText="0" Text="{x:Bind ViewModel.MinSizeKbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Column="5" Header="Max KB" PlaceholderText="No limit" Text="{x:Bind ViewModel.MaxSizeKbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <TextBox
+                    Header="Custom Extensions (e.g. iso;dmg;tar.gz)"
+                    Visibility="{x:Bind ViewModel.IsCustomPreset, Mode=OneWay}"
+                    Text="{x:Bind ViewModel.CustomExtensionsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <CheckBox Content="Same Domain Only" IsChecked="{x:Bind ViewModel.SameDomainOnly, Mode=TwoWay}" />
+                    <CheckBox Content="Stay Within Start Path" IsChecked="{x:Bind ViewModel.StayWithinStartPath, Mode=TwoWay}" />
+                    <CheckBox Content="Preserve Folder Structure" IsChecked="{x:Bind ViewModel.PreserveFolderStructure, Mode=TwoWay}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Action / Status Bar -->
+        <Grid Grid.Row="1">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <ProgressRing IsActive="{x:Bind ViewModel.IsCrawling, Mode=OneWay}" Width="16" Height="16" />
+                <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassAccentBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Select All" IsEnabled="{x:Bind ViewModel.HasAssets, Mode=OneWay}" Command="{x:Bind ViewModel.SelectAllCommand}" />
+                <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Select None" IsEnabled="{x:Bind ViewModel.HasAssets, Mode=OneWay}" Command="{x:Bind ViewModel.SelectNoneCommand}" />
+                <Button Style="{StaticResource GlassPrimaryPillButtonStyle}" Content="Download Selected" IsEnabled="{x:Bind ViewModel.HasSelectedAssets, Mode=OneWay}" Command="{x:Bind ViewModel.DownloadSelectedCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Discovered Assets List -->
+        <Border
+            Grid.Row="2"
+            Background="{StaticResource GlassCardBrush}"
+            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            BorderThickness="1"
+            CornerRadius="16"
+            Padding="10">
+            <ListView ItemsSource="{x:Bind ViewModel.Assets}">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GrabbedAssetItemViewModel">
+                        <Grid ColumnSpacing="10" Padding="4,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="85" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="30" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Extension}" FontSize="11" VerticalAlignment="Center" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                            <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{x:Bind SourcePageUrl}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource GlassTextMutedBrush}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</UserControl>

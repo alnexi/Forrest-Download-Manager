@@ -19,9 +19,19 @@ public sealed class ForestThemePaletteTests
         Assert.Equal(1.0, aboveOne.Position);
         Assert.Equal(one, aboveOne);
 
+        Assert.Equal(1.0, ForestThemePaletteEngine.DefaultPosition);
         Assert.Equal(ForestThemePaletteEngine.DefaultPosition, nan.Position);
         Assert.False(zero.IsDarkMode);
         Assert.True(one.IsDarkMode);
+
+        // Verify true OLED pitch black at 1.0
+        Assert.Equal(ThemeColor.FromRgb(0, 0, 0), one.BackdropTint);
+        Assert.Equal(ThemeColor.FromRgb(0, 0, 0), one.SkyTop);
+        Assert.Equal(ThemeColor.FromRgb(255, 255, 255), one.PrimaryTextColor);
+        Assert.InRange(one.CardFill.R, (byte)9, (byte)18);
+        Assert.InRange(one.CardFill.G, (byte)9, (byte)18);
+        Assert.InRange(one.CardFill.B, (byte)12, (byte)20);
+        Assert.True(one.AmbientAuraPrimary.A <= 18);
     }
 
     [Fact]
