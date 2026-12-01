@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forrest Download Manager</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon48.png" alt="Forrest Logo" width="24" height="24" />
+        <div class="brand-text">
+          <h1>Forrest</h1>
+          <span class="subtitle">Download Manager</span>
+        </div>
+      </div>
+      <div id="status-pill" class="status-pill status-checking">
+        <span class="status-dot"></span>
+        <span id="status-label">Checking...</span>
+      </div>
+    </header>
+
+    <section class="glass-card controls-card">
+      <label class="toggle-row">
+        <div class="toggle-copy">
+          <span class="toggle-title">Intercept Browser Downloads</span>
+          <span class="toggle-hint">Hold Alt while clicking to bypass once</span>
+        </div>
+        <input type="checkbox" id="toggle-intercept" class="switch-input" />
+      </label>
+
+      <div class="divider"></div>
+
+      <label class="toggle-row">
+        <div class="toggle-copy">
+          <span class="toggle-title">Floating Video Panel</span>
+          <span class="toggle-hint">Show media capture pill over videos</span>
+        </div>
+        <input type="checkbox" id="toggle-floating-pill" class="switch-input" />
+      </label>
+
+      <div class="divider"></div>
+
+      <label class="toggle-row">
+        <div class="toggle-copy">
+          <span class="toggle-title">Pause on This Site</span>
+          <span id="current-host-hint" class="toggle-hint">No active domain</span>
+        </div>
+        <input type="checkbox" id="toggle-site-pause" class="switch-input" />
+      </label>
+    </section>
+
+    <section class="glass-card media-card">
+      <div class="section-head">
+        <h2>Detected Media on This Page</h2>
+        <span id="media-count" class="count-chip">0</span>
+      </div>
+      <div id="media-list" class="media-list">
+        <p class="empty-state">No media streams detected on this page yet.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <button id="btn-grab-all" class="primary-pill-btn" type="button">
+        Grab All Page Links
+      </button>
+      <p id="action-feedback" class="action-feedback" aria-live="polite"></p>
+    </footer>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

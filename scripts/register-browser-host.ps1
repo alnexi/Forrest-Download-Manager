@@ -1,5 +1,5 @@
 param(
-    [string[]]$ChromiumExtensionId = @(),
+    [string[]]$ChromiumExtensionId = @("ggjgjlpnjdggafbeefdjphbmnojoachi"),
     [string]$Configuration = "Release",
     [string]$Platform = "x64"
 )

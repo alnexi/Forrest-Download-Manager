@@ -1,3 +1,4 @@
+import argparse
 import glob
 import io
 import os
@@ -134,18 +135,55 @@ def save_rounded_logo_png(master: Image.Image, out_png_path: str, size: int = 51
     final.save(out_png_path, format="PNG")
 
 
+def save_extension_icons(logo_path: str, ext_icons_dir: str) -> None:
+    os.makedirs(ext_icons_dir, exist_ok=True)
+    logo = Image.open(logo_path).convert("RGBA")
+
+    # Separate crisp pine stroke mask over opaque rounded tile so 16px/32px toolbar icons stay sharp
+    for size in (16, 32, 48, 128):
+        if size <= 32:
+            # Slightly reinforce thin white line-art before downsampling to 16/32px
+            r, g, b, a = logo.split()
+            luma = logo.convert("L").filter(ImageFilter.MaxFilter(3))
+            boosted = Image.merge("RGBA", (luma, luma, luma, a))
+            resized = boosted.resize((size, size), Image.Resampling.LANCZOS)
+            resized = ImageEnhance.Contrast(resized).enhance(1.12)
+        else:
+            resized = logo.resize((size, size), Image.Resampling.LANCZOS)
+
+        out_path = os.path.join(ext_icons_dir, f"icon{size}.png")
+        resized.save(out_path, format="PNG")
+        print(f"Generated Extension Icon: {out_path} ({os.path.getsize(out_path)} bytes)")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate Forrest desktop and extension icons.")
+    parser.add_argument(
+        "--extension-only",
+        action="store_true",
+        help="Only generate src/Forrest.Extension/icons PNGs from existing ForrestLogo.png."
+    )
+    args = parser.parse_args()
+
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     assets_dir = os.path.join(repo_root, "src", "Forrest.App", "Assets")
+    ext_icons_dir = os.path.join(repo_root, "src", "Forrest.Extension", "icons")
+    png_path = os.path.join(assets_dir, "ForrestLogo.png")
+
+    if args.extension_only:
+        if not os.path.exists(png_path):
+            raise FileNotFoundError(f"Missing {png_path}")
+        save_extension_icons(png_path, ext_icons_dir)
+        return
 
     source_path = find_source_icon(assets_dir)
     master = build_centered_master(source_path, 1024)
 
     ico_path = os.path.join(assets_dir, "Forrest.ico")
-    png_path = os.path.join(assets_dir, "ForrestLogo.png")
 
     save_multi_res_ico(master, ico_path)
     save_rounded_logo_png(master, png_path, 512)
+    save_extension_icons(png_path, ext_icons_dir)
 
     print(f"Source: {source_path}")
     print(f"Generated ICO: {ico_path} ({os.path.getsize(ico_path)} bytes)")

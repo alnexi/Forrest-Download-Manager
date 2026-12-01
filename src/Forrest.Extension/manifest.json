@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Forrest Download Manager",
+  "short_name": "ForrestDM",
+  "version": "1.0.0",
+  "description": "Native download interception, batch link capture, and HLS/DASH media stream sniffing for Forrest Download Manager.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyay8OSsHKn4MViIX3+fSE/WcN1GHrWmoAxEqnXBBMx7OGSWsM0aX2YS/1+3XtrhbYhRxAITVpmm2521MWR3Q1JbHcI//cxIBQnCH02XglSRQXphUAMnKcxwAsfXcGZpQH2+sIc7ZiV09bZH7VLpYIfKRB5bYSmXkHFdw8f+iWzz0Ncxh/ZzF+qmPlLuEEr1TkdUDQ92iXttr/03fTeQ4FMsDNZbLDFdcVs9G422U3E0UuhNxdHKxM1izL35/2CR3fqBIKU+xGqPAUrrhxFWPztpK25wFhH1CA2U1ix2Sn+iyuRHoXIboxhxS1AXO6WT0o3C7cXSy89a7Gwk8YpZNJQIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "downloads",
+    "cookies",
+    "webRequest",
+    "contextMenus",
+    "storage",
+    "activeTab",
+    "nativeMessaging",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Forrest Download Manager",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}

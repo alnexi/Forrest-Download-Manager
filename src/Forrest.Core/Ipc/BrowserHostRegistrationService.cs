@@ -78,6 +78,7 @@ public sealed class BrowserHostRegistrationService
 {
     public const string HostIdentifier = "com.alnexi.forrest_dm";
     public const string FirefoxExtensionId = "forrest-dm@alnexi.dev";
+    public const string DefaultChromiumExtensionId = "ggjgjlpnjdggafbeefdjphbmnojoachi";
 
     private static readonly JsonSerializerOptions ManifestJsonOptions = new()
     {
@@ -209,39 +210,42 @@ public sealed class BrowserHostRegistrationService
 
     private static string[] NormalizeChromiumOrigins(IEnumerable<string>? extensionIds)
     {
-        if (extensionIds is null)
-        {
-            return [];
-        }
-
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var origins = new List<string>();
         const string prefix = "chrome-extension://";
 
-        foreach (string raw in extensionIds)
+        if (extensionIds is not null)
         {
-            if (string.IsNullOrWhiteSpace(raw))
+            foreach (string raw in extensionIds)
             {
-                continue;
-            }
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
 
-            string id = raw.Trim();
-            if (id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                id = id[prefix.Length..];
-            }
+                string id = raw.Trim();
+                if (id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    id = id[prefix.Length..];
+                }
 
-            id = id.Trim('/');
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                continue;
-            }
+                id = id.Trim('/');
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    continue;
+                }
 
-            string origin = $"{prefix}{id}/";
-            if (seen.Add(origin))
-            {
-                origins.Add(origin);
+                string origin = $"{prefix}{id}/";
+                if (seen.Add(origin))
+                {
+                    origins.Add(origin);
+                }
             }
+        }
+
+        if (origins.Count == 0)
+        {
+            origins.Add($"{prefix}{DefaultChromiumExtensionId}/");
         }
 
         return [.. origins];

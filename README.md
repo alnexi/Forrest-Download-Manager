@@ -7,7 +7,7 @@
 [![Runtime: .NET 10](https://img.shields.io/badge/Runtime-.NET%2010-512BD4.svg)](#planned-tech-stack--decoupled-architecture)
 [![UI: WinUI 3](https://img.shields.io/badge/UI-WinUI%203%20%2F%20Windows%20App%20SDK-0078D4.svg)](#planned-tech-stack--decoupled-architecture)
 
-> **Project Status:** Phase 3A (`Forrest.NativeHost` Native Messaging stdio-to-Named-Pipe bridge with auto-launch fallback, `NativeMessagingProtocol`, `BrowserHostRegistrationService` + `scripts/register-browser-host.ps1` for Chrome/Edge/Brave/Firefox, and 53/53 passing tests) complete. Phases 3B & 3C (`Forrest.Extension` browser UI/interception & desktop media/batch wiring) are next.
+> **Project Status:** Phase 3B (`Forrest.Extension` Manifest V3 extension for Chrome/Edge/Brave/Firefox with Pitch-Black Liquid Glass media capture pill & popup, IDM download interception + Alt-key bypass, HLS/DASH/video sniffer, deterministic extension ID `ggjgjlpnjdggafbeefdjphbmnojoachi`, and 56/56 passing tests) complete. Phase 3C (`Forrest.App` batch/media stream IPC desktop handlers & UI) is next.
 
 ---
 
@@ -104,7 +104,21 @@ dotnet test tests\Forrest.Tests\Forrest.Tests.csproj -p:Platform=x64 --configura
 dotnet run --project src\Forrest.App\Forrest.App.csproj -p:Platform=x64
 ```
 
-Automated suite (`tests/Forrest.Tests`): **53 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0`, Named Pipe IPC, Native Messaging Host bridge, and `ForestThemePaletteTests`, zero external network dependency).
+Automated suite (`tests/Forrest.Tests`): **56 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0`, Named Pipe IPC, Native Messaging Host bridge, MV3 extension manifest/JS syntax checks, and `ForestThemePaletteTests`, zero external network dependency).
+
+### Browser Extension Setup (`src/Forrest.Extension`)
+
+1. Build `Forrest.NativeHost` and register the per-user Native Messaging host manifests (`HKCU`):
+   ```powershell
+   dotnet build Forrest.sln -p:Platform=x64 --configuration Release
+   powershell -ExecutionPolicy Bypass -File .\scripts\register-browser-host.ps1
+   ```
+2. **Chrome / Microsoft Edge / Brave (Chromium MV3):**
+   - Open `chrome://extensions`, `edge://extensions`, or `brave://extensions` and enable **Developer mode**.
+   - Click **Load unpacked** and select `src\Forrest.Extension`.
+   - The deterministic `"key"` in [manifest.json](src/Forrest.Extension/manifest.json) assigns extension ID `ggjgjlpnjdggafbeefdjphbmnojoachi` automatically, matching `com.alnexi.forrest_dm.chromium.json`.
+3. **Mozilla Firefox (`manifest.firefox.json`):**
+   - Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `manifest.firefox.json` (copies can load cleanly from a staged copy named `manifest.json` using Gecko ID `forrest-dm@alnexi.dev`).
 
 ---
 
@@ -118,7 +132,8 @@ Every development milestone updates this checklist and accompanying documentatio
 - [x] **Phase 2A — Native Windows WinUI 3 Liquid Glass Shell & Forest Celestial Theme (`Forrest.App`):** Unpackaged `.NET 10` WinUI 3 `x64` app, Liquid Glass design system, Interactive Forest Celestial Theme Manager (`ForestThemePaletteEngine` + `ForestCelestialCanvas` + `ThemeStudioView`), Live Inspector (`SpeedGraphControl` + `SegmentVisualizerControl`), `AddDownloadDialog`, `RefreshAddressDialog`, single-instance IPC, and 46/46 passing tests.
 - [x] **Phase 2B — Pitch-Black Liquid Glass Default & Full IDM Feature UI (`Forrest.App`):** True `#000000` OLED Pitch-Black default theme, Queue & Scheduler Manager (`SchedulerView`), Batch Download Dialog (`BatchDownloadDialog` + multi-URL Drop Target), Streaming Site Grabber (`SiteGrabberView`), `.ef2`/`.txt`/JSON import/export UI, Full Settings (`SettingsView` incl. Windows Startup Registry, Categories CRUD, Proxy, DPAPI Site Logins CRUD, Antivirus), `ClipboardMonitorService`, tray minimize/exit lifecycle, and 46/46 passing tests.
 - [x] **Phase 3A — Native Messaging Host & HKCU Browser Registration (`Forrest.NativeHost`, `Forrest.Core/Ipc`):** Implement stdio `NativeMessagingProtocol`, HKCU `BrowserHostRegistrationService` & `scripts/register-browser-host.ps1` (Chrome, Edge, Brave, Firefox), `NativeHostBridge` with desktop auto-launch fallback, and 53/53 passing tests.
-- [ ] **Phase 3B/3C — Browser Extension & Media/Batch Integration (`Forrest.Extension`, `Forrest.App`):** Build the Manifest V3 browser extension for Chrome, Edge, and Firefox with download interception, link grabber, and media stream capture.
+- [x] **Phase 3B — Manifest V3 Browser Extension (`Forrest.Extension`):** Zero-build-step MV3 extension for Chrome/Edge/Brave/Firefox featuring IDM download interception with `Alt`-key bypass, context menus (`Download with Forrest` / `Download all links with Forrest`), passive HLS/DASH/MP4/audio sniffer, closed Shadow DOM Pitch-Black Liquid Glass floating media pill & popup, deterministic Extension ID `ggjgjlpnjdggafbeefdjphbmnojoachi`, and 56/56 passing tests.
+- [ ] **Phase 3C — Desktop Media & Batch IPC Integration (`Forrest.App`):** Wire `AddBatchDownloads` and `MediaStreamDetected` Named Pipe handlers cleanly into `Forrest.App` (`StreamDownloadService` / Batch modal).
 - [ ] **Phase 4 — Offline Setup Wizard (`Forrest.Installer`):** Create the standalone offline .NET 10 WPF installer with browser native host registration, startup integration, and clean uninstall support.
 - [ ] **Phase 5 — Hardening, Verification & Release Readiness:** Expand end-to-end integration tests, benchmark throughput and memory footprint, complete accessibility and UI polish, and prepare release artifacts.
 
