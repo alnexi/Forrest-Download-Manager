@@ -7,7 +7,7 @@
 [![Runtime: .NET 10](https://img.shields.io/badge/Runtime-.NET%2010-512BD4.svg)](#planned-tech-stack--decoupled-architecture)
 [![UI: WinUI 3](https://img.shields.io/badge/UI-WinUI%203%20%2F%20Windows%20App%20SDK-0078D4.svg)](#planned-tech-stack--decoupled-architecture)
 
-> **Project Status:** Phase 2B (`Forrest.App` true Pitch-Black `#000000` Liquid Glass default, Queue & Scheduler Manager, Batch Download Dialog, streaming Site Grabber, `.ef2`/`.txt`/JSON import/export UI, full Settings & encrypted Site Logins, Windows clipboard monitor & tray lifecycle, and 46/46 passing tests) complete. Phase 3 (`Forrest.NativeHost` + `Forrest.Extension` browser integration & media stream capture) is next.
+> **Project Status:** Phase 3A (`Forrest.NativeHost` Native Messaging stdio-to-Named-Pipe bridge with auto-launch fallback, `NativeMessagingProtocol`, `BrowserHostRegistrationService` + `scripts/register-browser-host.ps1` for Chrome/Edge/Brave/Firefox, and 53/53 passing tests) complete. Phases 3B & 3C (`Forrest.Extension` browser UI/interception & desktop media/batch wiring) are next.
 
 ---
 
@@ -84,7 +84,7 @@ ForrestDM separates core networking and persistence from the desktop UI, browser
 - **Site Grabber (`Forrest.Core/Grabber`):** Concurrent BFS crawler (`SiteGrabberService`) with depth/page limits, cycle detection, domain/path scoping, extension presets, file size filters, and `IAsyncEnumerable<GrabbedAsset>` streaming.
 - **Security & Site Logins (`Forrest.Core/Security`):** DPAPI-backed `ISecretProtector` (`DpapiSecretProtector` on Windows, `AesSecretProtector` fallback) for `SiteLogins` auto-authentication in `DownloadManager` and `UrlProber`, plus non-blocking post-download `IAntivirusScanner` (`CommandLineAntivirusScanner` defaulting to Windows Defender).
 - **Streaming Media Engine (`Forrest.Core/Streaming`):** `HlsManifestParser` (Master & Media `.m3u8`), `DashManifestParser` (`.mpd` XML `SegmentTemplate` / `SegmentList`), concurrent `StreamDownloadService`, and optional `FFmpegMediaMuxer` (`IMediaMuxer`) hook.
-- **Named Pipe IPC (`Forrest.Core/Ipc`):** Length-prefixed UTF-8 JSON `NamedPipeIpcServer` and `NamedPipeIpcClient` (`Ping`, `ShowMainWindow`, `AddDownload`, `AddBatchDownloads`, `MediaStreamDetected`) shared by `Forrest.App` and `Forrest.NativeHost`.
+- **Named Pipe IPC & Browser Native Messaging (`Forrest.Core/Ipc`, `Forrest.NativeHost`):** Length-prefixed UTF-8 JSON `NamedPipeIpcServer`/`NamedPipeIpcClient` (`Ping`, `ShowMainWindow`, `AddDownload`, `AddBatchDownloads`, `MediaStreamDetected`), 4 MB capped browser stdio framing (`NativeMessagingProtocol`), `Forrest.NativeHost` (`NativeHostBridge` handling `ping`, `interceptDownload`, `addBatchDownloads`, and `downloadMediaStream` with desktop auto-launch fallback), and per-user HKCU Chrome/Edge/Brave/Firefox manifest registration (`BrowserHostRegistrationService` & `scripts/register-browser-host.ps1`).
 
 ### Local SQLite WAL Schema v2 (`Forrest.Core/Persistence`)
 - **`ForrestDatabase`:** Local-first SQLite database at `%LocalAppData%\ForrestDM\forrest.db` (or injected path for tests) with `WAL` journal mode, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, and versioned `SchemaMigrations` (v1 -> v2).
@@ -104,7 +104,7 @@ dotnet test tests\Forrest.Tests\Forrest.Tests.csproj -p:Platform=x64 --configura
 dotnet run --project src\Forrest.App\Forrest.App.csproj -p:Platform=x64
 ```
 
-Automated suite (`tests/Forrest.Tests`): **46 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0` + `ForestThemePaletteTests`, zero external network dependency).
+Automated suite (`tests/Forrest.Tests`): **53 tests passing** (self-contained in-process `TestHttpServer` on `127.0.0.1:0`, Named Pipe IPC, Native Messaging Host bridge, and `ForestThemePaletteTests`, zero external network dependency).
 
 ---
 
@@ -117,7 +117,8 @@ Every development milestone updates this checklist and accompanying documentatio
 - [x] **Phase 1B — Full IDM Core Parity (Queues, Scheduler, Batch, `.ef2`, Site Grabber, Site Logins, Antivirus Hook, HLS/DASH Engine, IPC):** Schema v2 with encrypted `SiteLogins`, `QueueSchedulerService`, `BatchUrlExpander` & `UrlListExtractor`, `DownloadListTransferService`, `SiteGrabberService`, `CommandLineAntivirusScanner`, HLS/DASH `StreamDownloadService`, `NamedPipeIpcServer`/`Client`, and 39/39 passing tests.
 - [x] **Phase 2A — Native Windows WinUI 3 Liquid Glass Shell & Forest Celestial Theme (`Forrest.App`):** Unpackaged `.NET 10` WinUI 3 `x64` app, Liquid Glass design system, Interactive Forest Celestial Theme Manager (`ForestThemePaletteEngine` + `ForestCelestialCanvas` + `ThemeStudioView`), Live Inspector (`SpeedGraphControl` + `SegmentVisualizerControl`), `AddDownloadDialog`, `RefreshAddressDialog`, single-instance IPC, and 46/46 passing tests.
 - [x] **Phase 2B — Pitch-Black Liquid Glass Default & Full IDM Feature UI (`Forrest.App`):** True `#000000` OLED Pitch-Black default theme, Queue & Scheduler Manager (`SchedulerView`), Batch Download Dialog (`BatchDownloadDialog` + multi-URL Drop Target), Streaming Site Grabber (`SiteGrabberView`), `.ef2`/`.txt`/JSON import/export UI, Full Settings (`SettingsView` incl. Windows Startup Registry, Categories CRUD, Proxy, DPAPI Site Logins CRUD, Antivirus), `ClipboardMonitorService`, tray minimize/exit lifecycle, and 46/46 passing tests.
-- [ ] **Phase 3 — Browser Integration & Media Stream Capture (`Forrest.NativeHost`, `Forrest.Extension`):** Build the native messaging host bridge and Manifest V3 extension for Chrome, Edge, and Firefox with download interception and media stream capture.
+- [x] **Phase 3A — Native Messaging Host & HKCU Browser Registration (`Forrest.NativeHost`, `Forrest.Core/Ipc`):** Implement stdio `NativeMessagingProtocol`, HKCU `BrowserHostRegistrationService` & `scripts/register-browser-host.ps1` (Chrome, Edge, Brave, Firefox), `NativeHostBridge` with desktop auto-launch fallback, and 53/53 passing tests.
+- [ ] **Phase 3B/3C — Browser Extension & Media/Batch Integration (`Forrest.Extension`, `Forrest.App`):** Build the Manifest V3 browser extension for Chrome, Edge, and Firefox with download interception, link grabber, and media stream capture.
 - [ ] **Phase 4 — Offline Setup Wizard (`Forrest.Installer`):** Create the standalone offline .NET 10 WPF installer with browser native host registration, startup integration, and clean uninstall support.
 - [ ] **Phase 5 — Hardening, Verification & Release Readiness:** Expand end-to-end integration tests, benchmark throughput and memory footprint, complete accessibility and UI polish, and prepare release artifacts.
 

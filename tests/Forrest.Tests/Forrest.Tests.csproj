@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Forrest.Core\Forrest.Core.csproj" />
+    <ProjectReference Include="..\..\src\Forrest.NativeHost\Forrest.NativeHost.csproj" />
   </ItemGroup>
 
 </Project>
