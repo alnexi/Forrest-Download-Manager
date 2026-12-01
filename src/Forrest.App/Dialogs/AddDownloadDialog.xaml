@@ -46,6 +46,34 @@
                         <TextBlock Text="{x:Bind ViewModel.ResumeLabel, Mode=OneWay}" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
                     </Border>
                 </Grid>
+
+                <!-- Auto-detected HLS/DASH Stream Notice -->
+                <Border
+                    Visibility="{x:Bind ViewModel.IsStreamingUrl, Mode=OneWay}"
+                    Background="{StaticResource GlassCardSelectedBrush}"
+                    BorderBrush="{StaticResource GlassAccentBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="10,7">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="HLS / DASH stream manifest detected"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center"
+                            Foreground="{StaticResource GlassAccentBrush}" />
+                        <Button
+                            Grid.Column="1"
+                            Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                            Content="Open Stream Downloader"
+                            Click="OnSwitchToStreamClicked" />
+                    </Grid>
+                </Border>
             </StackPanel>
 
             <!-- Filename -->

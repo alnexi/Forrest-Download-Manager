@@ -99,6 +99,7 @@ public sealed class AddDownloadViewModel : ObservableObject
             {
                 _canEnqueue = IsValidDownloadUrl(value);
                 OnPropertyChanged(nameof(CanEnqueue));
+                OnPropertyChanged(nameof(IsStreamingUrl));
                 TriggerDebouncedProbe(value);
             }
         }
@@ -278,11 +279,6 @@ public sealed class AddDownloadViewModel : ObservableObject
                 _fileName = result.FileName;
                 OnPropertyChanged(nameof(FileName));
             }
-            else
-            {
-                _fileName = result.FileName;
-                OnPropertyChanged(nameof(FileName));
-            }
 
             Category matched = CategoryMatcher.Match(_fileName, _categories);
             SelectedCategory = matched;
@@ -308,6 +304,21 @@ public sealed class AddDownloadViewModel : ObservableObject
                 IsProbing = false;
             }
         }
+    }
+
+    public bool IsStreamingUrl => IsStreamingManifestUrl(_url);
+
+    public static bool IsStreamingManifestUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri? uri))
+        {
+            string path = uri.AbsolutePath;
+            return path.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase) ||
+                   path.EndsWith(".mpd", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     private static bool IsValidDownloadUrl(string? url) =>

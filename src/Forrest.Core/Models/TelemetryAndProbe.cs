@@ -27,6 +27,7 @@ public static class SettingKeys
     public const string ProxyPort = "ProxyPort";
     public const string ProxyUsername = "ProxyUsername";
     public const string ProxyEncryptedPassword = "ProxyEncryptedPassword";
+    public const string AdditionalChromiumExtensionIds = "AdditionalChromiumExtensionIds";
 }
 
 /// <summary>

@@ -1,14 +1,25 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Forrest.Core.Engine;
+using Forrest.Core.Ipc;
 using Forrest.Core.Models;
 using Forrest.Core.Persistence;
 using Forrest.Core.Security;
 using Microsoft.Win32;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Forrest.App.ViewModels;
+
+public sealed class BrowserRegistrationStatusItem
+{
+    public required string BrowserName { get; init; }
+    public required bool IsRegistered { get; init; }
+    public bool IsNotRegistered => !IsRegistered;
+    public string StatusLabel => IsRegistered ? "Registered" : "Not Registered";
+}
 
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -20,6 +31,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ISiteLoginRepository _siteLoginsRepo;
     private readonly ISecretProtector _secretProtector;
     private readonly DownloadManager _downloadManager;
+    private readonly BrowserHostRegistrationService _browserRegistration;
 
     // General & Behavior
     private string _defaultDownloadRoot = string.Empty;
@@ -62,6 +74,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string _antivirusExecutablePath = string.Empty;
     private string _antivirusArgumentsTemplate = string.Empty;
 
+    // Browser Integration
+    private string _additionalChromiumExtensionIds = string.Empty;
+    private string _browserIntegrationMessage = string.Empty;
+
     private string _statusMessage = string.Empty;
 
     public SettingsViewModel(
@@ -69,17 +85,22 @@ public sealed partial class SettingsViewModel : ObservableObject
         ICategoryRepository categoriesRepo,
         ISiteLoginRepository siteLoginsRepo,
         ISecretProtector secretProtector,
-        DownloadManager downloadManager)
+        DownloadManager downloadManager,
+        BrowserHostRegistrationService browserRegistration)
     {
         _settings = settings;
         _categoriesRepo = categoriesRepo;
         _siteLoginsRepo = siteLoginsRepo;
         _secretProtector = secretProtector;
         _downloadManager = downloadManager;
+        _browserRegistration = browserRegistration;
     }
 
     public ObservableCollection<Category> Categories { get; } = [];
     public ObservableCollection<SiteLogin> SiteLogins { get; } = [];
+    public ObservableCollection<BrowserRegistrationStatusItem> BrowserHostStatuses { get; } = [];
+
+    public string DefaultExtensionId => BrowserHostRegistrationService.DefaultChromiumExtensionId;
 
     public IReadOnlyList<ProxyType> ProxyTypes { get; } =
         [ProxyType.System, ProxyType.None, ProxyType.Http, ProxyType.Https, ProxyType.Socks5];
@@ -177,6 +198,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string AntivirusExecutablePath { get => _antivirusExecutablePath; set => SetProperty(ref _antivirusExecutablePath, value); }
     public string AntivirusArgumentsTemplate { get => _antivirusArgumentsTemplate; set => SetProperty(ref _antivirusArgumentsTemplate, value); }
 
+    public string AdditionalChromiumExtensionIds
+    {
+        get => _additionalChromiumExtensionIds;
+        set => SetProperty(ref _additionalChromiumExtensionIds, value);
+    }
+
+    public string BrowserIntegrationMessage
+    {
+        get => _browserIntegrationMessage;
+        private set => SetProperty(ref _browserIntegrationMessage, value);
+    }
+
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
 
     public async Task LoadAsync()
@@ -213,9 +246,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             ?? @"C:\Program Files\Windows Defender\MpCmdRun.exe";
         AntivirusArgumentsTemplate = await _settings.GetAsync(SettingKeys.AntivirusArgumentsTemplate)
             ?? "-Scan -ScanType 3 -File \"{file}\"";
+        AdditionalChromiumExtensionIds = await _settings.GetAsync(SettingKeys.AdditionalChromiumExtensionIds) ?? string.Empty;
 
         await ReloadCategoriesAsync();
         await ReloadSiteLoginsAsync();
+        ReloadBrowserHostStatuses();
     }
 
     [RelayCommand]
@@ -252,6 +287,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _settings.SetAsync(SettingKeys.AntivirusEnabled, AntivirusEnabled ? "true" : "false");
         await _settings.SetAsync(SettingKeys.AntivirusExecutablePath, AntivirusExecutablePath.Trim());
         await _settings.SetAsync(SettingKeys.AntivirusArgumentsTemplate, AntivirusArgumentsTemplate.Trim());
+        await _settings.SetAsync(SettingKeys.AdditionalChromiumExtensionIds, AdditionalChromiumExtensionIds.Trim());
 
         ApplyStartupRegistry(LaunchAtStartup);
 
@@ -417,5 +453,163 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             // Ignore registry permission restrictions
         }
+    }
+
+    [RelayCommand]
+    private async Task RegisterBrowserHostAsync()
+    {
+        string? exePath = ResolveNativeHostExecutablePath();
+        if (exePath is null)
+        {
+            BrowserIntegrationMessage = "Could not locate Forrest.NativeHost.exe. Build the solution first.";
+            return;
+        }
+
+        try
+        {
+            var ids = new List<string> { BrowserHostRegistrationService.DefaultChromiumExtensionId };
+            foreach (string raw in AdditionalChromiumExtensionIds.Split([',', ';', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!ids.Contains(raw, StringComparer.OrdinalIgnoreCase))
+                {
+                    ids.Add(raw);
+                }
+            }
+
+            await _settings.SetAsync(SettingKeys.AdditionalChromiumExtensionIds, AdditionalChromiumExtensionIds.Trim());
+            _browserRegistration.Register(exePath, ids);
+            ReloadBrowserHostStatuses();
+            BrowserIntegrationMessage = $"Registered Native Messaging host for Chrome, Edge, Brave, and Firefox ({exePath}).";
+        }
+        catch (Exception ex)
+        {
+            BrowserIntegrationMessage = $"Failed to register browser host: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void UnregisterBrowserHost()
+    {
+        try
+        {
+            _browserRegistration.Unregister();
+            ReloadBrowserHostStatuses();
+            BrowserIntegrationMessage = "Unregistered Forrest Native Messaging host from all browsers.";
+        }
+        catch (Exception ex)
+        {
+            BrowserIntegrationMessage = $"Failed to unregister browser host: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenExtensionFolder()
+    {
+        string? extFolder = ResolveExtensionFolderPath();
+        if (extFolder is null)
+        {
+            BrowserIntegrationMessage = "Could not locate the Forrest.Extension folder.";
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{extFolder}\"") { UseShellExecute = true });
+        BrowserIntegrationMessage = $"Opened extension folder: {extFolder}";
+    }
+
+    [RelayCommand]
+    private void CopyExtensionId()
+    {
+        var pkg = new DataPackage();
+        pkg.SetText(DefaultExtensionId);
+        Clipboard.SetContent(pkg);
+        BrowserIntegrationMessage = $"Copied Extension ID '{DefaultExtensionId}' to clipboard.";
+    }
+
+    private void ReloadBrowserHostStatuses()
+    {
+        BrowserHostStatuses.Clear();
+        foreach (BrowserHostStatus status in _browserRegistration.GetStatus())
+        {
+            BrowserHostStatuses.Add(new BrowserRegistrationStatusItem
+            {
+                BrowserName = status.BrowserName,
+                IsRegistered = status.IsRegistryRegistered && status.ManifestExists && status.ManifestValid
+            });
+        }
+    }
+
+    private static string? ResolveNativeHostExecutablePath()
+    {
+        var roots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(AppContext.BaseDirectory)) roots.Add(AppContext.BaseDirectory);
+        string? procDir = Path.GetDirectoryName(Environment.ProcessPath);
+        if (!string.IsNullOrWhiteSpace(procDir) && !roots.Contains(procDir, StringComparer.OrdinalIgnoreCase))
+        {
+            roots.Add(procDir);
+        }
+
+        foreach (string root in roots)
+        {
+            string adjacent = Path.Combine(root, "Forrest.NativeHost.exe");
+            if (File.Exists(adjacent)) return adjacent;
+
+            DirectoryInfo? dir = new DirectoryInfo(root);
+            for (int depth = 0; depth < 7 && dir is not null; depth++)
+            {
+                string[] candidates =
+                [
+                    Path.Combine("Forrest.NativeHost", "bin", "x64", "Release", "net10.0", "Forrest.NativeHost.exe"),
+                    Path.Combine("src", "Forrest.NativeHost", "bin", "x64", "Release", "net10.0", "Forrest.NativeHost.exe"),
+                    Path.Combine("Forrest.NativeHost", "bin", "Release", "net10.0", "Forrest.NativeHost.exe"),
+                    Path.Combine("src", "Forrest.NativeHost", "bin", "Release", "net10.0", "Forrest.NativeHost.exe"),
+                    Path.Combine("Forrest.NativeHost", "bin", "x64", "Debug", "net10.0", "Forrest.NativeHost.exe"),
+                    Path.Combine("src", "Forrest.NativeHost", "bin", "x64", "Debug", "net10.0", "Forrest.NativeHost.exe")
+                ];
+
+                foreach (string rel in candidates)
+                {
+                    string candidate = Path.GetFullPath(Path.Combine(dir.FullName, rel));
+                    if (File.Exists(candidate)) return candidate;
+                }
+
+                dir = dir.Parent;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ResolveExtensionFolderPath()
+    {
+        var roots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(AppContext.BaseDirectory)) roots.Add(AppContext.BaseDirectory);
+        string? procDir = Path.GetDirectoryName(Environment.ProcessPath);
+        if (!string.IsNullOrWhiteSpace(procDir) && !roots.Contains(procDir, StringComparer.OrdinalIgnoreCase))
+        {
+            roots.Add(procDir);
+        }
+
+        foreach (string root in roots)
+        {
+            foreach (string rel in new[] { "Extension", "Forrest.Extension" })
+            {
+                string adjacent = Path.Combine(root, rel);
+                if (File.Exists(Path.Combine(adjacent, "manifest.json"))) return adjacent;
+            }
+
+            DirectoryInfo? dir = new DirectoryInfo(root);
+            for (int depth = 0; depth < 7 && dir is not null; depth++)
+            {
+                foreach (string rel in new[] { Path.Combine("src", "Forrest.Extension"), "Forrest.Extension", "Extension" })
+                {
+                    string candidate = Path.GetFullPath(Path.Combine(dir.FullName, rel));
+                    if (File.Exists(Path.Combine(candidate, "manifest.json"))) return candidate;
+                }
+
+                dir = dir.Parent;
+            }
+        }
+
+        return null;
     }
 }

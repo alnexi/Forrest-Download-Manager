@@ -8,6 +8,7 @@ using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
 using Forrest.Core.Security;
 using Forrest.Core.Services;
+using Forrest.Core.Streaming;
 using Forrest.Core.Theming;
 using Forrest.Core.Transfer;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly IServiceProvider _services;
     private readonly DownloadManager _downloadManager;
+    private readonly StreamDownloadService _streamService;
     private readonly ISettingsRepository _settings;
     private readonly ISecretProtector _secretProtector;
     private readonly UrlProber _prober;
@@ -52,6 +54,7 @@ public sealed partial class MainWindow : Window
     {
         _services = services;
         _downloadManager = downloadManager;
+        _streamService = services.GetRequiredService<StreamDownloadService>();
         _settings = settings;
         _secretProtector = services.GetRequiredService<ISecretProtector>();
         _prober = prober;
@@ -59,6 +62,8 @@ public sealed partial class MainWindow : Window
 
         ViewModel = new MainViewModel(
             downloadManager,
+            services.GetRequiredService<IDownloadRepository>(),
+            _streamService,
             scheduler,
             categories,
             queues,
@@ -208,6 +213,16 @@ public sealed partial class MainWindow : Window
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(initialUrl) && AddDownloadViewModel.IsStreamingManifestUrl(initialUrl))
+        {
+            await OpenStreamDownloadDialogAsync(
+                initialUrl.Trim(),
+                pageTitle: prefill?.PreferredFileName,
+                prefillOptions: prefill,
+                explicitFileName: prefill?.PreferredFileName);
+            return;
+        }
+
         int defaultMaxConn = await _settings.GetIntAsync(SettingKeys.DefaultMaxConnections, 8);
         DownloadRequestOptions mergedPrefill = await MergeGlobalDefaultsAsync(prefill);
         var addVm = new AddDownloadViewModel(
@@ -226,6 +241,17 @@ public sealed partial class MainWindow : Window
         };
 
         ContentDialogResult result = await dialog.ShowAsync();
+        if (dialog.SwitchToStreamRequested ||
+            (result == ContentDialogResult.Primary && AddDownloadViewModel.IsStreamingManifestUrl(addVm.Url)))
+        {
+            await OpenStreamDownloadDialogAsync(
+                addVm.Url.Trim(),
+                pageTitle: addVm.FileName,
+                prefillOptions: addVm.BuildOptions(),
+                explicitFileName: addVm.FileName);
+            return;
+        }
+
         if (result is ContentDialogResult.Primary or ContentDialogResult.Secondary && addVm.CanEnqueue)
         {
             bool startNow = result == ContentDialogResult.Primary;
@@ -241,7 +267,50 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public async Task OpenBatchDownloadDialogAsync(string? initialText = null, bool preferClipboardTab = false)
+    public async Task OpenStreamDownloadDialogAsync(
+        string streamUrl,
+        string? pageTitle = null,
+        DownloadRequestOptions? prefillOptions = null,
+        string? explicitFileName = null)
+    {
+        int defaultMaxConn = await _settings.GetIntAsync(SettingKeys.DefaultMaxConnections, 8);
+        DownloadRequestOptions mergedOptions = await MergeGlobalDefaultsAsync(prefillOptions);
+
+        var streamVm = new StreamDownloadViewModel(
+            _streamService,
+            ViewModel.Categories,
+            streamUrl,
+            pageTitle,
+            mergedOptions,
+            defaultMaxConn,
+            explicitFileName);
+
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        var dialog = new StreamDownloadDialog(streamVm, hwnd)
+        {
+            XamlRoot = RootShell.XamlRoot,
+            RequestedTheme = _themeService.CurrentPalette.IsDarkMode ? ElementTheme.Dark : ElementTheme.Light
+        };
+
+        ContentDialogResult result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Primary && streamVm.CanDownload)
+        {
+            try
+            {
+                StreamDownloadRequest request = streamVm.BuildRequest();
+                await ViewModel.StartStreamDownloadAsync(request, streamVm.DetectedFormat, streamVm.VideoCategoryId);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.ShowBanner($"Failed to start stream download: {ex.Message}");
+            }
+        }
+    }
+
+    public async Task OpenBatchDownloadDialogAsync(
+        string? initialText = null,
+        bool preferClipboardTab = false,
+        DownloadRequestOptions? prefillOptions = null)
     {
         if (string.IsNullOrWhiteSpace(initialText))
         {
@@ -272,12 +341,20 @@ public sealed partial class MainWindow : Window
         {
             bool startAll = result == ContentDialogResult.Primary;
             IReadOnlyList<string> urls = batchVm.GetUrlsToEnqueue();
-            DownloadRequestOptions baseOpts = await MergeGlobalDefaultsAsync(new DownloadRequestOptions
-            {
-                CategoryId = batchVm.SelectedCategory?.Id,
-                QueueId = batchVm.SelectedQueue?.Id,
-                SaveDirectory = string.IsNullOrWhiteSpace(batchVm.SaveDirectory) ? null : batchVm.SaveDirectory.Trim()
-            });
+            DownloadRequestOptions seeded = prefillOptions is not null
+                ? prefillOptions with
+                {
+                    CategoryId = batchVm.SelectedCategory?.Id,
+                    QueueId = batchVm.SelectedQueue?.Id,
+                    SaveDirectory = string.IsNullOrWhiteSpace(batchVm.SaveDirectory) ? prefillOptions.SaveDirectory : batchVm.SaveDirectory.Trim()
+                }
+                : new DownloadRequestOptions
+                {
+                    CategoryId = batchVm.SelectedCategory?.Id,
+                    QueueId = batchVm.SelectedQueue?.Id,
+                    SaveDirectory = string.IsNullOrWhiteSpace(batchVm.SaveDirectory) ? null : batchVm.SaveDirectory.Trim()
+                };
+            DownloadRequestOptions baseOpts = await MergeGlobalDefaultsAsync(seeded);
 
             int added = 0;
             foreach (string url in urls)
@@ -551,7 +628,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement { Tag: DownloadItemViewModel vm })
         {
-            await _downloadManager.ResumeDownloadAsync(vm.Id);
+            await ViewModel.ResumeDownloadAsync(vm.Id);
         }
     }
 
@@ -559,7 +636,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement { Tag: DownloadItemViewModel vm })
         {
-            await _downloadManager.PauseDownloadAsync(vm.Id);
+            await ViewModel.PauseDownloadAsync(vm.Id);
         }
     }
 

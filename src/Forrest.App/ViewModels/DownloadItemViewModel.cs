@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Forrest.Core.Models;
+using Forrest.Core.Streaming;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
@@ -20,6 +21,8 @@ public sealed class DownloadItemViewModel : ObservableObject
     private string _categoryName;
     private string _queueName;
     private bool _isSelected;
+    private int? _streamCompletedSegments;
+    private int? _streamTotalSegments;
 
     public DownloadItemViewModel(DownloadItem item, string categoryName, string queueName)
     {
@@ -86,17 +89,35 @@ public sealed class DownloadItemViewModel : ObservableObject
             {
                 return Math.Clamp(_item.DownloadedBytes * 100.0 / _item.TotalBytes.Value, 0.0, 100.0);
             }
+            if (_streamTotalSegments is > 0)
+            {
+                return Math.Clamp(_streamCompletedSegments.GetValueOrDefault() * 100.0 / _streamTotalSegments.Value, 0.0, 100.0);
+            }
             return 0.0;
         }
     }
 
-    public string ProgressText => _item.TotalBytes is > 0
+    public string ProgressText => _item.TotalBytes is > 0 || _streamTotalSegments is > 0
         ? $"{ProgressPercentage:F1}%"
         : (_item.Status == DownloadStatus.Completed ? "100%" : "--");
 
-    public string SizeSummaryText => _item.TotalBytes is > 0
-        ? $"{Formatters.FormatBytes(_item.DownloadedBytes)} / {Formatters.FormatBytes(_item.TotalBytes.Value)}"
-        : Formatters.FormatBytes(_item.DownloadedBytes);
+    public string SizeSummaryText
+    {
+        get
+        {
+            if (_item.TotalBytes is > 0)
+            {
+                return $"{Formatters.FormatBytes(_item.DownloadedBytes)} / {Formatters.FormatBytes(_item.TotalBytes.Value)}";
+            }
+
+            if (_streamTotalSegments is > 0 && _item.Status == DownloadStatus.Downloading)
+            {
+                return $"{_streamCompletedSegments.GetValueOrDefault()}/{_streamTotalSegments.Value} segs • {Formatters.FormatBytes(_item.DownloadedBytes)}";
+            }
+
+            return Formatters.FormatBytes(_item.DownloadedBytes);
+        }
+    }
 
     public string TotalSizeText => _item.TotalBytes is > 0
         ? Formatters.FormatBytes(_item.TotalBytes.Value)
@@ -186,7 +207,46 @@ public sealed class DownloadItemViewModel : ObservableObject
             _speedBytesPerSec = 0;
             _eta = null;
             _activeConnections = 0;
+            if (_item.Status == DownloadStatus.Completed)
+            {
+                _streamCompletedSegments = null;
+                _streamTotalSegments = null;
+            }
         }
+
+        RaiseAllTelemetryProperties();
+    }
+
+    public void ApplyStreamProgress(StreamProgressSnapshot snapshot)
+    {
+        _item.Status = DownloadStatus.Downloading;
+        _item.DownloadedBytes = snapshot.DownloadedBytes;
+        _streamCompletedSegments = snapshot.CompletedSegments;
+        _streamTotalSegments = snapshot.TotalSegments;
+        _speedBytesPerSec = snapshot.SpeedBytesPerSec;
+        _eta = snapshot.EstimatedTimeRemaining;
+        _activeConnections = snapshot.TotalSegments > snapshot.CompletedSegments ? Math.Min(8, Math.Max(1, snapshot.TotalSegments - snapshot.CompletedSegments)) : 0;
+
+        _speedHistory.Add(snapshot.SpeedBytesPerSec);
+        if (_speedHistory.Count > 120)
+        {
+            _speedHistory.RemoveAt(0);
+        }
+
+        int lanes = Math.Clamp(snapshot.TotalSegments, 1, 32);
+        var visualSegments = new List<SegmentProgressSnapshot>(lanes);
+        for (int i = 0; i < lanes; i++)
+        {
+            double laneProgress = (i + 1) / (double)lanes;
+            double ratio = snapshot.TotalSegments > 0
+                ? snapshot.CompletedSegments / (double)snapshot.TotalSegments
+                : 0.0;
+            SegmentStatus segStatus = ratio >= laneProgress
+                ? SegmentStatus.Completed
+                : (i == (int)(ratio * lanes) ? SegmentStatus.Active : SegmentStatus.Pending);
+            visualSegments.Add(new SegmentProgressSnapshot(i, i * 100L, (i + 1) * 100L - 1, segStatus == SegmentStatus.Completed ? 100L : 0L, segStatus));
+        }
+        _segments = visualSegments;
 
         RaiseAllTelemetryProperties();
     }

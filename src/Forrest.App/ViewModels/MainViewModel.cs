@@ -7,6 +7,7 @@ using Forrest.Core.Engine;
 using Forrest.Core.Models;
 using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
+using Forrest.Core.Streaming;
 using Forrest.Core.Theming;
 using Forrest.Core.Transfer;
 using Microsoft.UI.Dispatching;
@@ -38,6 +39,8 @@ public enum DownloadSortField
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly DownloadManager _downloadManager;
+    private readonly IDownloadRepository _downloadsRepo;
+    private readonly StreamDownloadService _streamService;
     private readonly QueueSchedulerService _scheduler;
     private readonly ICategoryRepository _categoriesRepo;
     private readonly IQueueRepository _queuesRepo;
@@ -46,6 +49,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherQueue _dispatcher;
 
     private readonly Dictionary<Guid, DownloadItemViewModel> _itemsById = new();
+    private readonly Dictionary<Guid, ActiveStreamContext> _activeStreams = new();
+    private readonly Dictionary<Guid, StreamDownloadRequest> _savedStreamRequests = new();
     private readonly Dictionary<long, string> _categoryNames = new();
     private readonly Dictionary<long, string> _queueNames = new();
 
@@ -68,6 +73,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public MainViewModel(
         DownloadManager downloadManager,
+        IDownloadRepository downloadsRepo,
+        StreamDownloadService streamService,
         QueueSchedulerService scheduler,
         ICategoryRepository categoriesRepo,
         IQueueRepository queuesRepo,
@@ -76,6 +83,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DispatcherQueue dispatcher)
     {
         _downloadManager = downloadManager;
+        _downloadsRepo = downloadsRepo;
+        _streamService = streamService;
         _scheduler = scheduler;
         _categoriesRepo = categoriesRepo;
         _queuesRepo = queuesRepo;
@@ -353,6 +362,54 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return item;
     }
 
+    public async Task<DownloadItem> StartStreamDownloadAsync(
+        StreamDownloadRequest request,
+        StreamFormat format,
+        long? videoCategoryId = null)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        long? resolvedCategoryId = videoCategoryId
+            ?? Categories.FirstOrDefault(c => string.Equals(c.Name, "Video", StringComparison.OrdinalIgnoreCase))?.Id
+            ?? Categories.FirstOrDefault(c => c.IsDefault)?.Id;
+        long? mainQueueId = Queues.FirstOrDefault(q => q.IsMainQueue)?.Id;
+
+        string saveDir = Path.GetDirectoryName(Path.GetFullPath(request.OutputFilePath))
+            ?? ForrestDatabase.GetDefaultDownloadsFolder();
+        Directory.CreateDirectory(saveDir);
+
+        var item = new DownloadItem
+        {
+            Id = Guid.NewGuid(),
+            Url = request.Url,
+            FinalUrl = request.Url,
+            FileName = Path.GetFileName(request.OutputFilePath),
+            SaveDirectory = saveDir,
+            TempFilePath = request.OutputFilePath + ".fdm_segments",
+            CategoryId = resolvedCategoryId,
+            QueueId = mainQueueId,
+            Status = DownloadStatus.Downloading,
+            MaxConnections = request.MaxConnections,
+            SpeedLimitBytesPerSec = request.SpeedLimitBytesPerSec,
+            Referer = request.RequestOptions?.Referer,
+            UserAgent = request.RequestOptions?.UserAgent,
+            Description = $"{format.ToString().ToUpperInvariant()} Media Stream",
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            StartedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        await _downloadsRepo.AddAsync(item);
+        _savedStreamRequests[item.Id] = request;
+        UpsertDownloadItem(item);
+
+        if (_itemsById.TryGetValue(item.Id, out DownloadItemViewModel? vm))
+        {
+            LaunchStreamTask(item, vm, request);
+        }
+
+        return item;
+    }
+
     public void SortBy(DownloadSortField field)
     {
         if (_sortField == field)
@@ -557,14 +614,74 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private async Task ResumeSelectedAsync()
     {
         if (_selectedDownload is null) return;
-        await _downloadManager.ResumeDownloadAsync(_selectedDownload.Id);
+        await ResumeDownloadAsync(_selectedDownload.Id);
     }
 
     [RelayCommand]
     private async Task PauseSelectedAsync()
     {
         if (_selectedDownload is null) return;
-        await _downloadManager.PauseDownloadAsync(_selectedDownload.Id);
+        await PauseDownloadAsync(_selectedDownload.Id);
+    }
+
+    public async Task ResumeDownloadAsync(Guid downloadId)
+    {
+        if (_activeStreams.ContainsKey(downloadId))
+        {
+            return;
+        }
+
+        if (_itemsById.TryGetValue(downloadId, out DownloadItemViewModel? vm) && IsStreamBackedItem(vm.Model))
+        {
+            StreamDownloadRequest request = _savedStreamRequests.TryGetValue(downloadId, out StreamDownloadRequest? existingReq)
+                ? existingReq
+                : new StreamDownloadRequest
+                {
+                    Url = vm.Model.Url,
+                    OutputFilePath = Path.Combine(vm.Model.SaveDirectory, vm.Model.FileName),
+                    MaxConnections = Math.Clamp(vm.Model.MaxConnections, 1, 16),
+                    SpeedLimitBytesPerSec = vm.Model.SpeedLimitBytesPerSec,
+                    RequestOptions = new DownloadRequestOptions
+                    {
+                        Referer = vm.Model.Referer,
+                        UserAgent = vm.Model.UserAgent
+                    }
+                };
+
+            _savedStreamRequests[downloadId] = request;
+            vm.Model.Status = DownloadStatus.Downloading;
+            vm.Model.ErrorMessage = null;
+            await _downloadsRepo.UpdateAsync(vm.Model);
+            vm.UpdateFromModel(vm.Model);
+            ApplyFilterAndSort();
+            UpdateCountsAndGlobalSpeed();
+            RaiseSelectionCommandStates();
+            LaunchStreamTask(vm.Model, vm, request);
+            return;
+        }
+
+        await _downloadManager.ResumeDownloadAsync(downloadId);
+    }
+
+    public async Task PauseDownloadAsync(Guid downloadId)
+    {
+        if (_activeStreams.TryGetValue(downloadId, out ActiveStreamContext? streamCtx))
+        {
+            streamCtx.PauseRequested = true;
+            streamCtx.Cts.Cancel();
+            try
+            {
+                await streamCtx.ExecutionTask;
+            }
+            catch
+            {
+                // Handled in ExecuteStreamAsync
+            }
+
+            return;
+        }
+
+        await _downloadManager.PauseDownloadAsync(downloadId);
     }
 
     [RelayCommand]
@@ -573,12 +690,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         List<DownloadItemViewModel> active = _itemsById.Values.Where(d => d.CanPause).ToList();
         foreach (DownloadItemViewModel item in active)
         {
-            await _downloadManager.PauseDownloadAsync(item.Id);
+            await PauseDownloadAsync(item.Id);
         }
     }
 
     public async Task DeleteDownloadAsync(DownloadItemViewModel item, bool deleteFromDisk)
     {
+        if (_activeStreams.TryGetValue(item.Id, out ActiveStreamContext? streamCtx))
+        {
+            streamCtx.CancelRequested = true;
+            streamCtx.Cts.Cancel();
+            try
+            {
+                await streamCtx.ExecutionTask;
+            }
+            catch
+            {
+                // Handled in ExecuteStreamAsync
+            }
+        }
+
+        _savedStreamRequests.Remove(item.Id);
+        if (!string.IsNullOrWhiteSpace(item.Model.TempFilePath) && Directory.Exists(item.Model.TempFilePath))
+        {
+            try { Directory.Delete(item.Model.TempFilePath, recursive: true); } catch { }
+        }
+
         await _downloadManager.DeleteDownloadAsync(item.Id, deleteFromDisk);
         _itemsById.Remove(item.Id);
         VisibleDownloads.Remove(item);
@@ -858,12 +995,126 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanPauseSelected));
     }
 
+    private static bool IsStreamBackedItem(DownloadItem item) =>
+        AddDownloadViewModel.IsStreamingManifestUrl(item.Url) ||
+        item.TempFilePath.EndsWith(".fdm_segments", StringComparison.OrdinalIgnoreCase);
+
+    private void LaunchStreamTask(DownloadItem item, DownloadItemViewModel vm, StreamDownloadRequest request)
+    {
+        var ctx = new ActiveStreamContext(request);
+        _activeStreams[item.Id] = ctx;
+        ctx.ExecutionTask = ExecuteStreamDownloadAsync(item, vm, ctx);
+    }
+
+    private async Task ExecuteStreamDownloadAsync(DownloadItem item, DownloadItemViewModel vm, ActiveStreamContext ctx)
+    {
+        long lastUiTickMs = 0;
+        var sw = Stopwatch.StartNew();
+
+        var progress = new InlineProgress<StreamProgressSnapshot>(snap =>
+        {
+            long nowMs = sw.ElapsedMilliseconds;
+            if (snap.CompletedSegments < snap.TotalSegments && nowMs - lastUiTickMs < 140)
+            {
+                return;
+            }
+
+            lastUiTickMs = nowMs;
+            _dispatcher.TryEnqueue(() =>
+            {
+                if (_disposed) return;
+                vm.ApplyStreamProgress(snap);
+                UpdateCountsAndGlobalSpeed();
+                if (ReferenceEquals(SelectedDownload, vm))
+                {
+                    ProgressTickForInspector?.Invoke(this, vm);
+                }
+            });
+        });
+
+        try
+        {
+            StreamDownloadResult result = await _streamService
+                .DownloadStreamAsync(ctx.Request, progress, ctx.Cts.Token)
+                .ConfigureAwait(false);
+
+            item.Status = DownloadStatus.Completed;
+            item.TotalBytes = result.TotalBytes;
+            item.DownloadedBytes = result.TotalBytes;
+            item.ComputedSha256 = result.ComputedSha256;
+            item.CompletedAtUtc = DateTimeOffset.UtcNow;
+            item.ErrorMessage = null;
+            await _downloadsRepo.UpdateAsync(item).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ctx.Cts.IsCancellationRequested)
+        {
+            if (ctx.CancelRequested)
+            {
+                item.Status = DownloadStatus.Cancelled;
+                if (Directory.Exists(item.TempFilePath))
+                {
+                    try { Directory.Delete(item.TempFilePath, recursive: true); } catch { }
+                }
+            }
+            else
+            {
+                item.Status = DownloadStatus.Paused;
+            }
+
+            await _downloadsRepo.UpdateAsync(item).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            item.Status = DownloadStatus.Failed;
+            item.ErrorMessage = ex.Message;
+            await _downloadsRepo.UpdateAsync(item).ConfigureAwait(false);
+        }
+        finally
+        {
+            _activeStreams.Remove(item.Id);
+            ctx.Dispose();
+
+            _dispatcher.TryEnqueue(() =>
+            {
+                if (_disposed) return;
+                vm.UpdateFromModel(item);
+                ApplyFilterAndSort();
+                UpdateCountsAndGlobalSpeed();
+                RaiseSelectionCommandStates();
+                if (ReferenceEquals(SelectedDownload, vm))
+                {
+                    ProgressTickForInspector?.Invoke(this, vm);
+                }
+            });
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        foreach (ActiveStreamContext ctx in _activeStreams.Values)
+        {
+            try { ctx.Cts.Cancel(); } catch { }
+        }
         _downloadManager.ProgressChanged -= OnDownloadProgressChanged;
         _downloadManager.StateChanged -= OnDownloadStateChanged;
         _themeService.ThemeChanged -= OnThemeChanged;
+    }
+
+    private sealed class ActiveStreamContext(StreamDownloadRequest request) : IDisposable
+    {
+        public StreamDownloadRequest Request { get; } = request;
+        public CancellationTokenSource Cts { get; } = new();
+        public Task ExecutionTask { get; set; } = Task.CompletedTask;
+        public bool PauseRequested { get; set; }
+        public bool CancelRequested { get; set; }
+
+        public void Dispose() => Cts.Dispose();
+    }
+
+    private sealed class InlineProgress<T>(Action<T> onReport) : IProgress<T>
+    {
+        public void Report(T value) => onReport(value);
     }
 }

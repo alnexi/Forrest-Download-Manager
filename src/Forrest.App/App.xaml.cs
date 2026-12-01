@@ -7,6 +7,7 @@ using Forrest.Core.Persistence;
 using Forrest.Core.Scheduling;
 using Forrest.Core.Security;
 using Forrest.Core.Services;
+using Forrest.Core.Streaming;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using WinRT.Interop;
@@ -115,6 +116,8 @@ public partial class App : Application
             sp.GetRequiredService<IQueueRepository>(),
             sp.GetRequiredService<IDownloadRepository>(),
             sp.GetRequiredService<DownloadManager>()));
+        services.AddSingleton<StreamDownloadService>();
+        services.AddSingleton(_ => new BrowserHostRegistrationService());
         services.AddSingleton<ThemeService>();
         services.AddTransient<ViewModels.SchedulerViewModel>();
         services.AddTransient<ViewModels.SiteGrabberViewModel>();
@@ -133,28 +136,131 @@ public partial class App : Application
                 return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Ack, new IpcAckPayload(true, "Activated")));
 
             case IpcMessageType.AddDownload:
+            {
                 AddDownloadPayload? payload = envelope.DeserializePayload<AddDownloadPayload>();
                 if (payload is null || string.IsNullOrWhiteSpace(payload.Url))
                 {
                     return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Error, new IpcAckPayload(false, "Missing URL")));
                 }
 
+                _clipboardMonitor?.SuppressNextUrl(payload.Url);
                 BringMainWindowToFront();
                 _mainWindow?.DispatcherQueue.TryEnqueue(async () =>
                 {
-                    var prefill = new DownloadRequestOptions
+                    try
                     {
-                        PreferredFileName = payload.FileName,
-                        Referer = payload.Referer,
-                        Cookies = payload.Cookies,
-                        CustomHeaders = payload.Headers,
-                        UserAgent = payload.UserAgent,
-                        Description = payload.Description
-                    };
-                    await _mainWindow.OpenAddDownloadDialogAsync(payload.Url, prefill);
+                        var prefill = new DownloadRequestOptions
+                        {
+                            PreferredFileName = payload.FileName,
+                            Referer = payload.Referer,
+                            Cookies = payload.Cookies,
+                            CustomHeaders = payload.Headers,
+                            UserAgent = payload.UserAgent,
+                            Description = payload.Description
+                        };
+                        await _mainWindow.OpenAddDownloadDialogAsync(payload.Url, prefill);
+                    }
+                    catch (Exception ex)
+                    {
+                        _mainWindow.ViewModel.ShowBanner($"Failed to handle browser download: {ex.Message}");
+                    }
                 });
 
                 return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Ack, new IpcAckPayload(true, "Opened Add Download dialog")));
+            }
+
+            case IpcMessageType.AddBatchDownloads:
+            {
+                AddBatchDownloadsPayload? payload = envelope.DeserializePayload<AddBatchDownloadsPayload>();
+                if (payload is null || payload.Items.Count == 0)
+                {
+                    return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Error, new IpcAckPayload(false, "No batch URLs provided")));
+                }
+
+                string[] validUrls = payload.Items
+                    .Select(i => i.Url?.Trim())
+                    .Where(u => !string.IsNullOrWhiteSpace(u))
+                    .Select(u => u!)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                if (validUrls.Length == 0)
+                {
+                    return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Error, new IpcAckPayload(false, "No valid URLs in batch")));
+                }
+
+                AddDownloadPayload first = payload.Items[0];
+                var sharedOptions = new DownloadRequestOptions
+                {
+                    Referer = first.Referer,
+                    Cookies = first.Cookies,
+                    CustomHeaders = first.Headers,
+                    UserAgent = first.UserAgent
+                };
+
+                BringMainWindowToFront();
+                _mainWindow?.DispatcherQueue.TryEnqueue(async () =>
+                {
+                    try
+                    {
+                        await _mainWindow.OpenBatchDownloadDialogAsync(
+                            string.Join(Environment.NewLine, validUrls),
+                            preferClipboardTab: true,
+                            prefillOptions: sharedOptions);
+                    }
+                    catch (Exception ex)
+                    {
+                        _mainWindow.ViewModel.ShowBanner($"Failed to open batch dialog: {ex.Message}");
+                    }
+                });
+
+                return Task.FromResult(IpcEnvelope.Create(
+                    IpcMessageType.Ack,
+                    new IpcAckPayload(true, $"Opened Batch Download for {validUrls.Length} link(s)")));
+            }
+
+            case IpcMessageType.MediaStreamDetected:
+            {
+                MediaStreamDetectedPayload? payload = envelope.DeserializePayload<MediaStreamDetectedPayload>();
+                if (payload is null || string.IsNullOrWhiteSpace(payload.StreamUrl))
+                {
+                    return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Error, new IpcAckPayload(false, "Missing stream URL")));
+                }
+
+                _clipboardMonitor?.SuppressNextUrl(payload.StreamUrl);
+                DownloadRequestOptions streamOpts = BuildOptionsFromMediaPayload(payload);
+                bool isSegmentedManifest = IsSegmentedStream(payload.StreamUrl, payload.MimeType);
+
+                BringMainWindowToFront();
+                _mainWindow?.DispatcherQueue.TryEnqueue(async () =>
+                {
+                    try
+                    {
+                        if (isSegmentedManifest)
+                        {
+                            await _mainWindow.OpenStreamDownloadDialogAsync(
+                                payload.StreamUrl,
+                                pageTitle: payload.Title,
+                                prefillOptions: streamOpts);
+                        }
+                        else
+                        {
+                            string? suggestedName = BuildDirectMediaFileName(payload.Title, payload.StreamUrl);
+                            await _mainWindow.OpenAddDownloadDialogAsync(
+                                payload.StreamUrl,
+                                streamOpts with { PreferredFileName = suggestedName });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _mainWindow.ViewModel.ShowBanner($"Failed to open media capture dialog: {ex.Message}");
+                    }
+                });
+
+                return Task.FromResult(IpcEnvelope.Create(
+                    IpcMessageType.Ack,
+                    new IpcAckPayload(true, isSegmentedManifest ? "Opened Stream Download dialog" : "Opened Add Download dialog")));
+            }
 
             default:
                 return Task.FromResult(IpcEnvelope.Create(IpcMessageType.Ack, new IpcAckPayload(true, "Received")));
@@ -166,11 +272,107 @@ public partial class App : Application
         _mainWindow?.DispatcherQueue.TryEnqueue(() =>
         {
             if (_mainWindow is null) return;
+            _mainWindow.AppWindow.Show();
             nint hwnd = WindowNative.GetWindowHandle(_mainWindow);
             ShowWindow(hwnd, SwRestore);
             SetForegroundWindow(hwnd);
             _mainWindow.Activate();
         });
+    }
+
+    private static bool IsSegmentedStream(string streamUrl, string? mimeType)
+    {
+        if (ViewModels.AddDownloadViewModel.IsStreamingManifestUrl(streamUrl))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(mimeType))
+        {
+            return mimeType.Contains("mpegurl", StringComparison.OrdinalIgnoreCase) ||
+                   mimeType.Contains("dash+xml", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
+
+    private static string? BuildDirectMediaFileName(string? title, string streamUrl)
+    {
+        string urlExt = string.Empty;
+        if (Uri.TryCreate(streamUrl, UriKind.Absolute, out Uri? uri))
+        {
+            urlExt = Path.GetExtension(uri.AbsolutePath);
+        }
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        string clean = FileNameResolver.SanitizeFileName(title.Trim());
+        if (string.IsNullOrWhiteSpace(Path.GetExtension(clean)) && !string.IsNullOrWhiteSpace(urlExt))
+        {
+            clean = FileNameResolver.SanitizeFileName(clean + urlExt);
+        }
+
+        return clean;
+    }
+
+    private static DownloadRequestOptions BuildOptionsFromMediaPayload(MediaStreamDetectedPayload payload)
+    {
+        string? referer = null;
+        string? userAgent = null;
+        Dictionary<string, string>? cookies = null;
+        Dictionary<string, string>? customHeaders = null;
+
+        if (payload.Headers is { Count: > 0 })
+        {
+            customHeaders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach ((string key, string value) in payload.Headers)
+            {
+                if (string.Equals(key, "Referer", StringComparison.OrdinalIgnoreCase))
+                {
+                    referer = value;
+                }
+                else if (string.Equals(key, "User-Agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    userAgent = value;
+                }
+                else if (string.Equals(key, "Cookie", StringComparison.OrdinalIgnoreCase))
+                {
+                    cookies = ParseCookieHeaderString(value);
+                }
+                else if (!string.IsNullOrWhiteSpace(key))
+                {
+                    customHeaders[key] = value;
+                }
+            }
+        }
+
+        referer ??= payload.PageUrl;
+
+        return new DownloadRequestOptions
+        {
+            Referer = referer,
+            UserAgent = userAgent,
+            Cookies = cookies,
+            CustomHeaders = customHeaders is { Count: > 0 } ? customHeaders : null
+        };
+    }
+
+    private static Dictionary<string, string>? ParseCookieHeaderString(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string pair in raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            int eq = pair.IndexOf('=');
+            if (eq > 0)
+            {
+                dict[pair[..eq].Trim()] = pair[(eq + 1)..].Trim();
+            }
+        }
+        return dict.Count > 0 ? dict : null;
     }
 
     private void InitializeTrayAndDropTarget(ThemeService themeService, DownloadManager downloadManager)

@@ -33,6 +33,14 @@ public sealed partial class AddDownloadDialog : ContentDialog
 
     public AddDownloadViewModel ViewModel { get; }
 
+    public bool SwitchToStreamRequested { get; private set; }
+
+    private void OnSwitchToStreamClicked(object sender, RoutedEventArgs e)
+    {
+        SwitchToStreamRequested = true;
+        Hide();
+    }
+
     private async void OnBrowseFolderClicked(object sender, RoutedEventArgs e)
     {
         var picker = new FolderPicker
