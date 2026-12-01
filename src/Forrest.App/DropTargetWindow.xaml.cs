@@ -101,18 +101,18 @@ public sealed partial class DropTargetWindow : Window
             e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.Caption = "Download with Forrest";
             e.DragUIOverride.IsCaptionVisible = true;
-            TileBorder.BorderBrush = Application.Current.Resources["GlassAccentBrush"] as Brush;
+            TileBorder.BorderBrush = Application.Current.Resources["GlassHairlineSelectedBrush"] as Brush;
         }
     }
 
     private void OnDragLeave(object sender, DragEventArgs e)
     {
-        TileBorder.BorderBrush = Application.Current.Resources["GlassSpecularRimBrush"] as Brush;
+        TileBorder.BorderBrush = Application.Current.Resources["GlassDropBorderBrush"] as Brush;
     }
 
     private async void OnDrop(object sender, DragEventArgs e)
     {
-        TileBorder.BorderBrush = Application.Current.Resources["GlassSpecularRimBrush"] as Brush;
+        TileBorder.BorderBrush = Application.Current.Resources["GlassDropBorderBrush"] as Brush;
 
         if (e.DataView.Contains(StandardDataFormats.WebLink))
         {

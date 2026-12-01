@@ -124,6 +124,17 @@ public sealed class ThemeService
             SetSolidBrush(res, "GlassWarningBrush", p.WarningColor);
             SetSolidBrush(res, "GlassDangerBrush", p.DangerColor);
 
+            SetSolidBrush(res, "AccentFillColorDefaultBrush", p.AccentColor);
+            SetSolidBrush(res, "AccentFillColorSecondaryBrush", p.AccentHoverColor);
+            SetSolidBrush(res, "AccentTextFillColorPrimaryBrush", p.AccentColor);
+            SetSolidBrush(res, "TextOnAccentFillColorPrimaryBrush", p.AccentForegroundColor);
+            SetSolidBrush(res, "SystemControlHighlightAccentBrush", p.AccentColor);
+            SetSolidBrush(res, "SystemControlForegroundAccentBrush", p.AccentColor);
+            SetSolidBrush(res, "AccentButtonBackground", p.AccentColor);
+            SetSolidBrush(res, "AccentButtonBackgroundPointerOver", p.AccentHoverColor);
+            SetSolidBrush(res, "AccentButtonForeground", p.AccentForegroundColor);
+            SetSolidBrush(res, "AccentButtonForegroundPointerOver", p.AccentForegroundColor);
+
             if (res.TryGetValue("GlassSpecularRimBrush", out object? rimObj) && rimObj is LinearGradientBrush rimBrush &&
                 rimBrush.GradientStops.Count >= 3)
             {

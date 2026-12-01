@@ -117,8 +117,6 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1320, 820));
 
         _themeService.AttachWindow(this);
-        _themeService.ThemeChanged += (_, p) => DispatcherQueue.TryEnqueue(() => UpdateAmbientAuras(p));
-        UpdateAmbientAuras(_themeService.CurrentPalette);
 
         ThemeStudio.BindThemeService(_themeService);
 
@@ -420,31 +418,6 @@ public sealed partial class MainWindow : Window
         return opts;
     }
 
-    private void UpdateAmbientAuras(ForestThemePalette p)
-    {
-        var primaryBrush = new RadialGradientBrush
-        {
-            Center = new Point(0.18, 0.12),
-            GradientOrigin = new Point(0.18, 0.12),
-            RadiusX = 0.65,
-            RadiusY = 0.65
-        };
-        primaryBrush.GradientStops.Add(new GradientStop { Offset = 0.0, Color = ThemeService.ToUiColor(p.AmbientAuraPrimary) });
-        primaryBrush.GradientStops.Add(new GradientStop { Offset = 1.0, Color = Windows.UI.Color.FromArgb(0, p.AmbientAuraPrimary.R, p.AmbientAuraPrimary.G, p.AmbientAuraPrimary.B) });
-        AmbientPrimaryAura.Background = primaryBrush;
-
-        var secondaryBrush = new RadialGradientBrush
-        {
-            Center = new Point(0.85, 0.85),
-            GradientOrigin = new Point(0.85, 0.85),
-            RadiusX = 0.60,
-            RadiusY = 0.60
-        };
-        secondaryBrush.GradientStops.Add(new GradientStop { Offset = 0.0, Color = ThemeService.ToUiColor(p.AmbientAuraSecondary) });
-        secondaryBrush.GradientStops.Add(new GradientStop { Offset = 1.0, Color = Windows.UI.Color.FromArgb(0, p.AmbientAuraSecondary.R, p.AmbientAuraSecondary.G, p.AmbientAuraSecondary.B) });
-        AmbientSecondaryAura.Background = secondaryBrush;
-    }
-
     private async void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
         bool ctrl = Microsoft.UI.Input.InputKeyboardSource
@@ -591,6 +564,10 @@ public sealed partial class MainWindow : Window
             ViewModel.SortBy(field);
         }
     }
+
+    private void OnSelectCardsViewClicked(object sender, RoutedEventArgs e) => ViewModel.IsTableView = false;
+
+    private void OnSelectTableViewClicked(object sender, RoutedEventArgs e) => ViewModel.IsTableView = true;
 
     private async void OnSpeedPresetClicked(object sender, RoutedEventArgs e)
     {

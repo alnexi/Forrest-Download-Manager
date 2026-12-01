@@ -8,7 +8,7 @@ using Windows.UI;
 namespace Forrest.App.Controls;
 
 /// <summary>
-/// Live vector sparkline displaying the last 60 seconds of download throughput.
+/// Monochrome Apple-styled live vector sparkline displaying the last 60 seconds of download throughput.
 /// </summary>
 public sealed partial class SpeedGraphControl : UserControl
 {
@@ -19,12 +19,23 @@ public sealed partial class SpeedGraphControl : UserControl
             typeof(SpeedGraphControl),
             new PropertyMetadata(Array.Empty<double>(), OnSamplesChanged));
 
+    private readonly Line[] _guideLines =
+    [
+        new Line { StrokeThickness = 1.0 },
+        new Line { StrokeThickness = 1.0 },
+        new Line { StrokeThickness = 1.0 }
+    ];
+
     private readonly Polygon _areaFill = new();
-    private readonly Polyline _line = new() { StrokeThickness = 2.0, StrokeLineJoin = PenLineJoin.Round };
+    private readonly Polyline _line = new() { StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
 
     public SpeedGraphControl()
     {
         InitializeComponent();
+        foreach (Line guide in _guideLines)
+        {
+            GraphCanvas.Children.Add(guide);
+        }
         GraphCanvas.Children.Add(_areaFill);
         GraphCanvas.Children.Add(_line);
         Loaded += (_, _) => Redraw();
@@ -69,13 +80,29 @@ public sealed partial class SpeedGraphControl : UserControl
             return;
         }
 
-        Color accentColor = (Application.Current?.Resources["GlassAccentBrush"] as SolidColorBrush)?.Color
-            ?? Color.FromArgb(255, 56, 224, 178);
+        Color strokeColor = (Application.Current?.Resources["GlassTextPrimaryBrush"] as SolidColorBrush)?.Color
+            ?? Color.FromArgb(255, 255, 255, 255);
 
-        _line.Stroke = new SolidColorBrush(accentColor);
+        Color guideColor = strokeColor.R > 128
+            ? Color.FromArgb(16, 255, 255, 255)
+            : Color.FromArgb(16, 0, 0, 0);
+        var guideBrush = new SolidColorBrush(guideColor);
+
+        double[] ratios = [0.25, 0.50, 0.75];
+        for (int i = 0; i < _guideLines.Length; i++)
+        {
+            double gy = Math.Round(h * ratios[i]);
+            _guideLines[i].X1 = 0;
+            _guideLines[i].X2 = w;
+            _guideLines[i].Y1 = gy;
+            _guideLines[i].Y2 = gy;
+            _guideLines[i].Stroke = guideBrush;
+        }
+
+        _line.Stroke = new SolidColorBrush(strokeColor);
         var fillBrush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        fillBrush.GradientStops.Add(new GradientStop { Offset = 0.0, Color = Color.FromArgb(95, accentColor.R, accentColor.G, accentColor.B) });
-        fillBrush.GradientStops.Add(new GradientStop { Offset = 1.0, Color = Color.FromArgb(0, accentColor.R, accentColor.G, accentColor.B) });
+        fillBrush.GradientStops.Add(new GradientStop { Offset = 0.0, Color = Color.FromArgb(41, strokeColor.R, strokeColor.G, strokeColor.B) });
+        fillBrush.GradientStops.Add(new GradientStop { Offset = 1.0, Color = Color.FromArgb(0, strokeColor.R, strokeColor.G, strokeColor.B) });
         _areaFill.Fill = fillBrush;
 
         if (samples.Count < 2)

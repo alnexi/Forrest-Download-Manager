@@ -43,12 +43,39 @@ public sealed class SidebarFilterItem : ObservableObject
     public bool IsSelected
     {
         get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
+        set
+        {
+            if (SetProperty(ref _isSelected, value))
+            {
+                OnPropertyChanged(nameof(LabelForeground));
+                OnPropertyChanged(nameof(GlyphForeground));
+            }
+        }
     }
 
     public bool IsQueueActive
     {
         get => _isQueueActive;
         set => SetProperty(ref _isQueueActive, value);
+    }
+
+    public Microsoft.UI.Xaml.Media.Brush LabelForeground => ResolveBrush(
+        _isSelected ? "GlassTextPrimaryBrush" : "GlassTextSecondaryBrush",
+        _isSelected ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(255, 161, 161, 166));
+
+    public Microsoft.UI.Xaml.Media.Brush GlyphForeground => ResolveBrush(
+        _isSelected ? "GlassTextPrimaryBrush" : "GlassTextMutedBrush",
+        _isSelected ? Windows.UI.Color.FromArgb(255, 255, 255, 255) : Windows.UI.Color.FromArgb(255, 110, 110, 115));
+
+    private static Microsoft.UI.Xaml.Media.Brush ResolveBrush(string key, Windows.UI.Color fallback)
+    {
+        if (Microsoft.UI.Xaml.Application.Current?.Resources is { } res &&
+            res.TryGetValue(key, out object? val) &&
+            val is Microsoft.UI.Xaml.Media.Brush b)
+        {
+            return b;
+        }
+
+        return new Microsoft.UI.Xaml.Media.SolidColorBrush(fallback);
     }
 }

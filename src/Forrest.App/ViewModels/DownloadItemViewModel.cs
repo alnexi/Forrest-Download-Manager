@@ -142,6 +142,63 @@ public sealed class DownloadItemViewModel : ObservableObject
     public bool CanResume => _item.Status is DownloadStatus.Paused or DownloadStatus.Failed or DownloadStatus.Queued;
     public bool CanPause => _item.Status is DownloadStatus.Downloading or DownloadStatus.Probing;
     public bool IsActive => _item.Status is DownloadStatus.Downloading or DownloadStatus.Probing;
+    public bool IsCompleted => _item.Status == DownloadStatus.Completed;
+    public bool IsFailed => _item.Status is DownloadStatus.Failed or DownloadStatus.Cancelled;
+    public bool IsStandardStatus => !IsCompleted && !IsFailed;
+
+    public string CardMetadataLine
+    {
+        get
+        {
+            string sizeLabel = _item.TotalBytes is > 0
+                ? $"{Formatters.FormatBytes(_item.DownloadedBytes)} of {Formatters.FormatBytes(_item.TotalBytes.Value)}"
+                : SizeSummaryText;
+
+            if (_item.Status == DownloadStatus.Downloading)
+            {
+                int conns = Math.Max(1, _activeConnections);
+                string connLabel = conns == 1 ? "1 connection" : $"{conns} connections";
+                string etaPart = _eta.HasValue ? $"{Formatters.FormatEta(_eta)} left" : "-- left";
+                return $"{sizeLabel}  ·  {SpeedText}  ·  {etaPart}  ·  {connLabel}";
+            }
+
+            if (_item.Status == DownloadStatus.Completed)
+            {
+                string finalSize = _item.TotalBytes is > 0
+                    ? Formatters.FormatBytes(_item.TotalBytes.Value)
+                    : Formatters.FormatBytes(_item.DownloadedBytes);
+                return $"{finalSize}  ·  {CreatedAtText}";
+            }
+
+            if (IsFailed && !string.IsNullOrWhiteSpace(_item.ErrorMessage))
+            {
+                return $"{sizeLabel}  ·  {_item.ErrorMessage}";
+            }
+
+            return $"{sizeLabel}  ·  {ProgressText}  ·  {StatusLabel}";
+        }
+    }
+
+    public Brush ProgressFillBrush
+    {
+        get
+        {
+            Color color = _item.Status switch
+            {
+                DownloadStatus.Downloading or DownloadStatus.Probing => Color.FromArgb(255, 255, 255, 255),
+                DownloadStatus.Completed => Color.FromArgb(255, 209, 209, 214),
+                DownloadStatus.Failed or DownloadStatus.Cancelled => Color.FromArgb(255, 255, 255, 255),
+                _ => Color.FromArgb(255, 110, 110, 115)
+            };
+
+            if (_item.Status is DownloadStatus.Downloading or DownloadStatus.Probing)
+            {
+                return ResolveResourceBrush("GlassAccentBrush", color);
+            }
+
+            return new SolidColorBrush(color);
+        }
+    }
 
     public string Sha256StatusText
     {
@@ -167,7 +224,6 @@ public sealed class DownloadItemViewModel : ObservableObject
     {
         get
         {
-            ResourceDictionary? res = Application.Current?.Resources;
             string key = _item.Status switch
             {
                 DownloadStatus.Completed => "GlassSuccessBrush",
@@ -177,13 +233,19 @@ public sealed class DownloadItemViewModel : ObservableObject
                 _ => "GlassTextMutedBrush"
             };
 
-            if (res is not null && res.TryGetValue(key, out object? val) && val is Brush b)
-            {
-                return b;
-            }
-
-            return new SolidColorBrush(Color.FromArgb(255, 56, 224, 178));
+            return ResolveResourceBrush(key, Color.FromArgb(255, 255, 255, 255));
         }
+    }
+
+    private static Brush ResolveResourceBrush(string key, Color fallback)
+    {
+        ResourceDictionary? res = Application.Current?.Resources;
+        if (res is not null && res.TryGetValue(key, out object? val) && val is Brush b)
+        {
+            return b;
+        }
+
+        return new SolidColorBrush(fallback);
     }
 
     public IReadOnlyList<double> SpeedHistory => _speedHistory;
@@ -303,6 +365,11 @@ public sealed class DownloadItemViewModel : ObservableObject
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(StatusLabel));
         OnPropertyChanged(nameof(StatusBrush));
+        OnPropertyChanged(nameof(ProgressFillBrush));
+        OnPropertyChanged(nameof(IsCompleted));
+        OnPropertyChanged(nameof(IsFailed));
+        OnPropertyChanged(nameof(IsStandardStatus));
+        OnPropertyChanged(nameof(CardMetadataLine));
         OnPropertyChanged(nameof(TotalBytes));
         OnPropertyChanged(nameof(DownloadedBytes));
         OnPropertyChanged(nameof(ProgressPercentage));

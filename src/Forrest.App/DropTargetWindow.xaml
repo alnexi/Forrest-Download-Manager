@@ -14,8 +14,8 @@
         PointerMoved="OnPointerMoved"
         PointerReleased="OnPointerReleased"
         DoubleTapped="OnDoubleTapped"
-        Background="{StaticResource GlassBackdropBrush}"
-        Padding="6">
+        Background="Transparent"
+        Padding="4">
 
         <Grid.ContextFlyout>
             <MenuFlyout>
@@ -28,25 +28,18 @@
 
         <Border
             x:Name="TileBorder"
-            Background="{StaticResource GlassCardBrush}"
-            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            Background="{StaticResource GlassDropTileBrush}"
+            BorderBrush="{StaticResource GlassDropBorderBrush}"
             BorderThickness="1"
             CornerRadius="20"
             Padding="8">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="5">
-                <Border
-                    Width="44"
-                    Height="44"
-                    CornerRadius="12"
-                    BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                    BorderThickness="1"
-                    HorizontalAlignment="Center">
-                    <Image
-                        Source="ms-appx:///Assets/ForrestLogo.png"
-                        Width="40"
-                        Height="40"
-                        Stretch="UniformToFill" />
-                </Border>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                <Image
+                    Source="ms-appx:///Assets/ForrestLogo.png"
+                    Width="36"
+                    Height="36"
+                    Stretch="Uniform"
+                    HorizontalAlignment="Center" />
                 <TextBlock
                     x:Name="StatusBadgeText"
                     Text="Drop URL"

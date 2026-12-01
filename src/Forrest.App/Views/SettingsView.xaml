@@ -5,24 +5,29 @@
     xmlns:models="using:Forrest.Core.Models"
     xmlns:vm="using:Forrest.App.ViewModels">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,14,24,24">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,12,28,24">
         <StackPanel Spacing="18" MaxWidth="880">
-            <!-- Header + Save Bar -->
-            <Grid>
-                <StackPanel Spacing="2">
-                    <TextBlock Text="Settings &amp; Integrations" Style="{StaticResource DisplayTitleStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassAccentBrush}" />
-                </StackPanel>
-                <Button
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource GlassPrimaryPillButtonStyle}"
-                    Content="Save Settings"
-                    Command="{x:Bind ViewModel.SaveAllSettingsCommand}" />
-            </Grid>
+            <!-- Unified Apple System Settings Header -->
+            <Border
+                BorderBrush="{StaticResource GlassDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="0,0,0,16">
+                <Grid>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="Settings" Style="{StaticResource DisplayTitleStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                    </StackPanel>
+                    <Button
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource GlassPrimaryPillButtonStyle}"
+                        Content="Save Settings"
+                        Command="{x:Bind ViewModel.SaveAllSettingsCommand}" />
+                </Grid>
+            </Border>
 
             <!-- 1. General & Behavior -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="GENERAL &amp; BEHAVIOR" Style="{StaticResource SectionHeaderStyle}" />
                     <Grid ColumnSpacing="8">
@@ -33,6 +38,7 @@
                         <TextBox Grid.Column="0" Header="Default Download Root Folder" Text="{x:Bind ViewModel.DefaultDownloadRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <Button Grid.Column="1" VerticalAlignment="Bottom" Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Browse..." Click="OnBrowseDefaultRootClicked" />
                     </Grid>
+                    <Border Height="1" Background="{StaticResource GlassDividerBrush}" />
                     <CheckBox Content="Launch Forrest at Windows startup" IsChecked="{x:Bind ViewModel.LaunchAtStartup, Mode=TwoWay}" />
                     <CheckBox Content="Minimize to System Tray instead of exiting when closing window" IsChecked="{x:Bind ViewModel.MinimizeToTrayOnClose, Mode=TwoWay}" />
                     <CheckBox Content="Show Floating Drop Target on startup" IsChecked="{x:Bind ViewModel.ShowDropTargetOnStartup, Mode=TwoWay}" />
@@ -41,7 +47,7 @@
             </Border>
 
             <!-- 2. Connections & Speed -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="CONNECTIONS &amp; SPEED" Style="{StaticResource SectionHeaderStyle}" />
                     <Grid ColumnSpacing="12">
@@ -67,7 +73,7 @@
             </Border>
 
             <!-- 3. File Categories -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="FILE CATEGORIES" Style="{StaticResource SectionHeaderStyle}" />
                     <Grid ColumnSpacing="14">
@@ -104,7 +110,7 @@
             </Border>
 
             <!-- 4. Proxy & Network -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="PROXY &amp; NETWORK" Style="{StaticResource SectionHeaderStyle}" />
                     <ComboBox Header="Proxy Mode" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.ProxyTypes}" SelectedItem="{x:Bind ViewModel.ProxyType, Mode=TwoWay}" />
@@ -129,7 +135,7 @@
             </Border>
 
             <!-- 5. Site Logins (DPAPI Encrypted) -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="SITE LOGINS (ENCRYPTED AT REST)" Style="{StaticResource SectionHeaderStyle}" />
                     <Grid ColumnSpacing="14">
@@ -170,7 +176,7 @@
             </Border>
 
             <!-- 6. Antivirus Post-Download Scanning -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="ANTIVIRUS SCANNING" Style="{StaticResource SectionHeaderStyle}" />
                     <CheckBox Content="Scan completed downloads automatically after transfer" IsChecked="{x:Bind ViewModel.AntivirusEnabled, Mode=TwoWay}" />
@@ -186,60 +192,58 @@
                 </StackPanel>
             </Border>
 
-            <!-- 7. Browser Integration -->
-            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassSpecularRimBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+            <!-- 7. Browser Integration (Monochrome System Settings Rows) -->
+            <Border Background="{StaticResource GlassCardBrush}" BorderBrush="{StaticResource GlassDividerBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                 <StackPanel Spacing="14">
                     <TextBlock Text="BROWSER INTEGRATION" Style="{StaticResource SectionHeaderStyle}" />
 
-                    <!-- Per-Browser Host Status Pills -->
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.BrowserHostStatuses}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:BrowserRegistrationStatusItem">
-                                <Border
-                                    Margin="0,0,0,6"
-                                    Padding="12,8"
-                                    CornerRadius="10"
-                                    Background="{StaticResource GlassCommandBarBrush}"
-                                    BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                                    BorderThickness="1">
-                                    <Grid>
-                                        <TextBlock
-                                            Text="{x:Bind BrowserName}"
-                                            FontWeight="SemiBold"
-                                            VerticalAlignment="Center"
-                                            Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                        <Border
-                                            HorizontalAlignment="Right"
-                                            Visibility="{x:Bind IsRegistered}"
-                                            Background="{StaticResource GlassCardSelectedBrush}"
-                                            BorderBrush="{StaticResource GlassSuccessBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="999"
-                                            Padding="10,3">
+                    <!-- Clean Per-Browser Host Rows -->
+                    <Border
+                        Background="{StaticResource GlassSearchBoxBrush}"
+                        BorderBrush="{StaticResource GlassDividerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,4">
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.BrowserHostStatuses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BrowserRegistrationStatusItem">
+                                    <Border
+                                        BorderBrush="{StaticResource GlassDividerBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="2,10">
+                                        <Grid>
                                             <TextBlock
-                                                Text="Registered"
-                                                FontSize="11"
+                                                Text="{x:Bind BrowserName}"
+                                                FontSize="13"
                                                 FontWeight="SemiBold"
-                                                Foreground="{StaticResource GlassSuccessBrush}" />
-                                        </Border>
-                                        <Border
-                                            HorizontalAlignment="Right"
-                                            Visibility="{x:Bind IsNotRegistered}"
-                                            Background="{StaticResource GlassCardBrush}"
-                                            BorderBrush="{StaticResource GlassDividerBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="999"
-                                            Padding="10,3">
+                                                VerticalAlignment="Center"
+                                                Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                            <StackPanel
+                                                HorizontalAlignment="Right"
+                                                Orientation="Horizontal"
+                                                Spacing="6"
+                                                Visibility="{x:Bind IsRegistered}"
+                                                VerticalAlignment="Center">
+                                                <FontIcon Glyph="&#xE73E;" FontSize="12" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                                <TextBlock
+                                                    Text="Registered"
+                                                    FontSize="12"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                            </StackPanel>
                                             <TextBlock
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Visibility="{x:Bind IsNotRegistered}"
                                                 Text="Not Registered"
-                                                FontSize="11"
+                                                FontSize="12"
                                                 Foreground="{StaticResource GlassTextMutedBrush}" />
-                                        </Border>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
 
                     <!-- Action Buttons -->
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -261,7 +265,7 @@
                         Text="{x:Bind ViewModel.BrowserIntegrationMessage, Mode=OneWay}"
                         FontSize="12"
                         TextWrapping="Wrap"
-                        Foreground="{StaticResource GlassAccentBrush}" />
+                        Foreground="{StaticResource GlassTextSecondaryBrush}" />
 
                     <!-- Deterministic Extension ID + Additional IDs -->
                     <Grid ColumnSpacing="8">
@@ -289,10 +293,10 @@
 
                     <!-- 3-Step Quick Guide -->
                     <Border
-                        Background="{StaticResource GlassCommandBarBrush}"
-                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                        Background="{StaticResource GlassSearchBoxBrush}"
+                        BorderBrush="{StaticResource GlassDividerBrush}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="8"
                         Padding="14">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Quick Setup Guide" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource GlassTextPrimaryBrush}" />

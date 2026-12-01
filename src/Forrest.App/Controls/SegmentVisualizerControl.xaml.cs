@@ -101,22 +101,16 @@ public sealed partial class SegmentVisualizerControl : UserControl
 
     private static Brush GetStatusBrush(SegmentStatus status)
     {
-        ResourceDictionary? res = Application.Current?.Resources;
-        string key = status switch
+        Color color = status switch
         {
-            SegmentStatus.Completed => "GlassSuccessBrush",
-            SegmentStatus.Active => "GlassAccentBrush",
-            SegmentStatus.Paused => "GlassWarningBrush",
-            SegmentStatus.Failed => "GlassDangerBrush",
-            _ => "GlassTextMutedBrush"
+            SegmentStatus.Completed => Color.FromArgb(255, 255, 255, 255),
+            SegmentStatus.Active => Color.FromArgb(255, 184, 184, 190),
+            SegmentStatus.Paused => Color.FromArgb(255, 72, 72, 74),
+            SegmentStatus.Failed => Color.FromArgb(255, 255, 255, 255),
+            _ => Color.FromArgb(255, 56, 56, 58)
         };
 
-        if (res is not null && res.TryGetValue(key, out object? val) && val is Brush brush)
-        {
-            return brush;
-        }
-
-        return new SolidColorBrush(Color.FromArgb(255, 56, 224, 178));
+        return new SolidColorBrush(color);
     }
 
     internal static string FormatBytes(long bytes)

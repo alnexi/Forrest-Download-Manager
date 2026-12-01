@@ -4,23 +4,36 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Forrest.App.ViewModels">
 
-    <Grid Padding="20,12,20,20" RowSpacing="14">
+    <Grid Padding="28,12,28,24" RowSpacing="16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Config Card -->
+        <!-- Unified Header -->
         <Border
             Grid.Row="0"
+            BorderBrush="{StaticResource GlassDividerBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="0,0,0,16">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Site Grabber" Style="{StaticResource DisplayTitleStyle}" />
+                <TextBlock Text="Crawl web directories and queue filtered assets locally." FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Config Card -->
+        <Border
+            Grid.Row="1"
             Background="{StaticResource GlassCardBrush}"
-            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            BorderBrush="{StaticResource GlassDividerBrush}"
             BorderThickness="1"
-            CornerRadius="16"
+            CornerRadius="12"
             Padding="16">
             <StackPanel Spacing="12">
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -83,10 +96,10 @@
         </Border>
 
         <!-- Action / Status Bar -->
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="2">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <ProgressRing IsActive="{x:Bind ViewModel.IsCrawling, Mode=OneWay}" Width="16" Height="16" />
-                <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassAccentBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Select All" IsEnabled="{x:Bind ViewModel.HasAssets, Mode=OneWay}" Command="{x:Bind ViewModel.SelectAllCommand}" />
@@ -97,11 +110,11 @@
 
         <!-- Discovered Assets List -->
         <Border
-            Grid.Row="2"
+            Grid.Row="3"
             Background="{StaticResource GlassCardBrush}"
-            BorderBrush="{StaticResource GlassSpecularRimBrush}"
+            BorderBrush="{StaticResource GlassDividerBrush}"
             BorderThickness="1"
-            CornerRadius="16"
+            CornerRadius="12"
             Padding="10">
             <ListView ItemsSource="{x:Bind ViewModel.Assets}">
                 <ListView.ItemContainerStyle>

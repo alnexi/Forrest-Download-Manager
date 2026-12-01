@@ -9,7 +9,9 @@
     CloseButtonText="Cancel"
     DefaultButton="Primary"
     Background="{StaticResource GlassDialogBrush}"
-    BorderBrush="{StaticResource GlassSpecularRimBrush}">
+    BorderBrush="{StaticResource DialogBorderBrush}"
+    BorderThickness="1"
+    CornerRadius="12">
 
     <StackPanel Spacing="12" MinWidth="540" MaxHeight="620">
         <Pivot SelectedIndex="{x:Bind ViewModel.SelectedTabIndex, Mode=TwoWay}">
@@ -53,13 +55,19 @@
                         <TextBox Grid.Column="1" Header="To Letter" MaxLength="1" Text="{x:Bind ViewModel.ToChar, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
 
-                    <TextBlock
-                        Text="{x:Bind ViewModel.PatternError, Mode=OneWay}"
+                    <Border
                         Visibility="{x:Bind ViewModel.HasPatternError, Mode=OneWay}"
-                        Foreground="{StaticResource GlassDangerBrush}"
-                        FontSize="12" />
+                        BorderBrush="{StaticResource GlassDangerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,6">
+                        <TextBlock
+                            Text="{x:Bind ViewModel.PatternError, Mode=OneWay}"
+                            Foreground="{StaticResource GlassDangerBrush}"
+                            FontSize="12" />
+                    </Border>
 
-                    <TextBlock Text="{x:Bind ViewModel.PreviewCountLabel, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassAccentBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.PreviewCountLabel, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
 
                     <ListView MaxHeight="160" ItemsSource="{x:Bind ViewModel.PreviewUrls}">
                         <ListView.ItemTemplate>
@@ -95,8 +103,8 @@
                             Width="230"
                             HorizontalAlignment="Left" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-                            <Button Content="Select All" Command="{x:Bind ViewModel.SelectAllClipboardCommand}" />
-                            <Button Content="None" Command="{x:Bind ViewModel.SelectNoneClipboardCommand}" />
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Select All" Command="{x:Bind ViewModel.SelectAllClipboardCommand}" />
+                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="None" Command="{x:Bind ViewModel.SelectNoneClipboardCommand}" />
                         </StackPanel>
                     </Grid>
 
@@ -141,7 +149,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0" Header="Save To" Text="{x:Bind ViewModel.SaveDirectory, Mode=TwoWay}" />
-            <Button Grid.Column="1" VerticalAlignment="Bottom" Content="Browse..." Click="OnBrowseFolderClicked" />
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Browse..." Click="OnBrowseFolderClicked" />
         </Grid>
     </StackPanel>
 </ContentDialog>

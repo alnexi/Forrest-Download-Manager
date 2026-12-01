@@ -6,7 +6,7 @@
     <Grid RowSpacing="6">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="86" />
+            <RowDefinition Height="84" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">

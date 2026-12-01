@@ -24,14 +24,33 @@ public sealed class ForestThemePaletteTests
         Assert.False(zero.IsDarkMode);
         Assert.True(one.IsDarkMode);
 
-        // Verify true OLED pitch black at 1.0
+        // Verify true OLED pitch black and pure monochrome tokens at 1.0
         Assert.Equal(ThemeColor.FromRgb(0, 0, 0), one.BackdropTint);
         Assert.Equal(ThemeColor.FromRgb(0, 0, 0), one.SkyTop);
         Assert.Equal(ThemeColor.FromRgb(255, 255, 255), one.PrimaryTextColor);
-        Assert.InRange(one.CardFill.R, (byte)9, (byte)18);
-        Assert.InRange(one.CardFill.G, (byte)9, (byte)18);
-        Assert.InRange(one.CardFill.B, (byte)12, (byte)20);
-        Assert.True(one.AmbientAuraPrimary.A <= 18);
+        Assert.Equal(ThemeColor.FromRgb(255, 255, 255), one.AccentColor);
+        Assert.Equal(ThemeColor.FromRgb(0, 0, 0), one.AccentForegroundColor);
+        Assert.Equal(ThemeColor.FromRgb(161, 161, 166), one.SecondaryTextColor);
+        Assert.Equal(ThemeColor.FromRgb(110, 110, 115), one.MutedTextColor);
+        Assert.Equal((byte)0, one.AmbientAuraPrimary.A);
+        Assert.Equal((byte)0, one.AmbientAuraSecondary.A);
+
+        AssertNeutralMonochrome(one.BackdropTint);
+        AssertNeutralMonochrome(one.SidebarFill);
+        AssertNeutralMonochrome(one.CardFill);
+        AssertNeutralMonochrome(one.CardHoverFill);
+        AssertNeutralMonochrome(one.CardSelectedFill);
+        AssertNeutralMonochrome(one.AccentColor);
+        AssertNeutralMonochrome(one.SpecularRimColor);
+        AssertNeutralMonochrome(one.SuccessColor);
+        AssertNeutralMonochrome(one.WarningColor);
+        AssertNeutralMonochrome(one.DangerColor);
+    }
+
+    private static void AssertNeutralMonochrome(ThemeColor color)
+    {
+        int spread = Math.Max(color.R, Math.Max(color.G, color.B)) - Math.Min(color.R, Math.Min(color.G, color.B));
+        Assert.True(spread <= 5, $"Expected neutral monochrome channel spread <= 5, got {color.ToHex()} (spread {spread}).");
     }
 
     [Fact]

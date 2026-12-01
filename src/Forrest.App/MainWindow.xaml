@@ -8,26 +8,20 @@
     Title="Forrest Download Manager">
 
     <Grid x:Name="RootShell" KeyDown="OnRootKeyDown" Background="{StaticResource GlassBackdropBrush}">
-        <!-- Subtle Chromatic Ambient Radial Gradients -->
-        <Grid IsHitTestVisible="False">
-            <Border x:Name="AmbientPrimaryAura" Opacity="0.55" />
-            <Border x:Name="AmbientSecondaryAura" Opacity="0.45" />
-        </Grid>
-
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="248" />
+                <ColumnDefinition Width="232" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- ==================== LEFT LIQUID GLASS SIDEBAR ==================== -->
+            <!-- ==================== LEFT APPLE MUSIC SIDEBAR (232px) ==================== -->
             <Border
                 Grid.Column="0"
                 Background="{StaticResource GlassSidebarBrush}"
                 BorderBrush="{StaticResource GlassDividerBrush}"
                 BorderThickness="0,0,1,0">
-                <Grid Padding="14,44,14,14" RowSpacing="14">
+                <Grid Padding="12,38,12,12" RowSpacing="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -35,77 +29,108 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Forrest Wordmark -->
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Padding="4,0">
-                        <Border
-                            Width="28"
-                            Height="28"
-                            CornerRadius="8"
-                            BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                            BorderThickness="1">
-                            <Image
-                                Source="ms-appx:///Assets/ForrestLogo.png"
-                                Width="24"
-                                Height="24"
-                                Stretch="UniformToFill" />
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock
-                                Text="Forrest"
-                                FontFamily="Segoe UI Variable Display"
-                                FontSize="17"
-                                FontWeight="SemiBold"
-                                Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                            <TextBlock
-                                Text="DOWNLOAD MANAGER"
-                                FontSize="9"
-                                CharacterSpacing="90"
-                                Foreground="{StaticResource GlassTextMutedBrush}" />
-                        </StackPanel>
+                    <!-- Clean Pine Mark + Wordmark -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="9" Padding="8,0,8,2">
+                        <Image
+                            Source="ms-appx:///Assets/ForrestLogo.png"
+                            Width="22"
+                            Height="22"
+                            Stretch="Uniform" />
+                        <TextBlock
+                            Text="Forrest"
+                            FontFamily="Segoe UI Variable Display"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center"
+                            Foreground="{StaticResource GlassTextPrimaryBrush}" />
                     </StackPanel>
 
-                    <!-- Instant Search Box (Ctrl+F) -->
-                    <TextBox
-                        x:Name="SearchBox"
+                    <!-- Minimal Apple Search Field (Ctrl+F) -->
+                    <Border
                         Grid.Row="1"
-                        PlaceholderText="Search downloads (Ctrl+F)"
-                        Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        CornerRadius="12" />
+                        Background="{StaticResource GlassSearchBoxBrush}"
+                        BorderBrush="{StaticResource GlassDividerBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,0,4,0">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.Column="0"
+                                Glyph="&#xE721;"
+                                FontSize="12"
+                                VerticalAlignment="Center"
+                                Foreground="{StaticResource GlassTextMutedBrush}" />
+                            <TextBox
+                                x:Name="SearchBox"
+                                Grid.Column="1"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                FontSize="13"
+                                Padding="0,6,4,6"
+                                PlaceholderText="Search"
+                                Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.Resources>
+                                    <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                </TextBox.Resources>
+                            </TextBox>
+                        </Grid>
+                    </Border>
 
-                    <!-- Statuses, IDM Categories, and Queues -->
+                    <!-- Navigation: Library, Categories, Queues -->
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="18">
-                            <!-- Status Section -->
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="LIBRARY" Style="{StaticResource SectionHeaderStyle}" Margin="8,0,0,2" />
+                        <StackPanel Spacing="18" Padding="0,2,0,4">
+                            <!-- Library Section -->
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="LIBRARY" Style="{StaticResource SectionHeaderStyle}" Margin="10,0,0,4" />
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.StatusFilters}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SidebarFilterItem">
                                             <Button
-                                                HorizontalAlignment="Stretch"
-                                                HorizontalContentAlignment="Stretch"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                CornerRadius="10"
-                                                Padding="10,7"
+                                                Style="{StaticResource GlassSidebarNavButtonStyle}"
                                                 Click="OnSidebarFilterClicked"
                                                 Tag="{x:Bind}">
-                                                <Grid ColumnSpacing="10">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <FontIcon Grid.Column="0" Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{StaticResource GlassAccentBrush}" />
-                                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                                <Grid>
                                                     <Border
-                                                        Grid.Column="2"
-                                                        Visibility="{x:Bind HasCount, Mode=OneWay}"
-                                                        Background="{StaticResource GlassCardBrush}"
                                                         CornerRadius="8"
-                                                        Padding="6,1">
-                                                        <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="11" />
-                                                    </Border>
+                                                        Background="{StaticResource GlassNavSelectedBrush}"
+                                                        Visibility="{x:Bind IsSelected, Mode=OneWay}"
+                                                        IsHitTestVisible="False" />
+                                                    <Grid Padding="10,0" ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <FontIcon
+                                                            Grid.Column="0"
+                                                            Glyph="{x:Bind Glyph}"
+                                                            FontSize="13"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind GlyphForeground, Mode=OneWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            Text="{x:Bind Title}"
+                                                            FontSize="13"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind LabelForeground, Mode=OneWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="2"
+                                                            Visibility="{x:Bind HasCount, Mode=OneWay}"
+                                                            Text="{x:Bind Count, Mode=OneWay}"
+                                                            Style="{StaticResource TabularMetricTextStyle}"
+                                                            FontSize="11"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{StaticResource GlassTextMutedBrush}" />
+                                                    </Grid>
                                                 </Grid>
                                             </Button>
                                         </DataTemplate>
@@ -114,35 +139,48 @@
                             </StackPanel>
 
                             <!-- Categories Section -->
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="CATEGORIES" Style="{StaticResource SectionHeaderStyle}" Margin="8,0,0,2" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="CATEGORIES" Style="{StaticResource SectionHeaderStyle}" Margin="10,0,0,4" />
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.CategoryFilters}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SidebarFilterItem">
                                             <Button
-                                                HorizontalAlignment="Stretch"
-                                                HorizontalContentAlignment="Stretch"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                CornerRadius="10"
-                                                Padding="10,7"
+                                                Style="{StaticResource GlassSidebarNavButtonStyle}"
                                                 Click="OnSidebarFilterClicked"
                                                 Tag="{x:Bind}">
-                                                <Grid ColumnSpacing="10">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <FontIcon Grid.Column="0" Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="13" VerticalAlignment="Center" Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                                    <TextBlock
-                                                        Grid.Column="2"
-                                                        Visibility="{x:Bind HasCount, Mode=OneWay}"
-                                                        Text="{x:Bind Count, Mode=OneWay}"
-                                                        Style="{StaticResource TabularMetricTextStyle}"
-                                                        FontSize="11"
-                                                        VerticalAlignment="Center" />
+                                                <Grid>
+                                                    <Border
+                                                        CornerRadius="8"
+                                                        Background="{StaticResource GlassNavSelectedBrush}"
+                                                        Visibility="{x:Bind IsSelected, Mode=OneWay}"
+                                                        IsHitTestVisible="False" />
+                                                    <Grid Padding="10,0" ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <FontIcon
+                                                            Grid.Column="0"
+                                                            Glyph="{x:Bind Glyph}"
+                                                            FontSize="13"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind GlyphForeground, Mode=OneWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            Text="{x:Bind Title}"
+                                                            FontSize="13"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind LabelForeground, Mode=OneWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="2"
+                                                            Visibility="{x:Bind HasCount, Mode=OneWay}"
+                                                            Text="{x:Bind Count, Mode=OneWay}"
+                                                            Style="{StaticResource TabularMetricTextStyle}"
+                                                            FontSize="11"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{StaticResource GlassTextMutedBrush}" />
+                                                    </Grid>
                                                 </Grid>
                                             </Button>
                                         </DataTemplate>
@@ -151,18 +189,13 @@
                             </StackPanel>
 
                             <!-- Queues Section -->
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="QUEUES" Style="{StaticResource SectionHeaderStyle}" Margin="8,0,0,2" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="QUEUES" Style="{StaticResource SectionHeaderStyle}" Margin="10,0,0,4" />
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.QueueFilters}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SidebarFilterItem">
                                             <Button
-                                                HorizontalAlignment="Stretch"
-                                                HorizontalContentAlignment="Stretch"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                CornerRadius="10"
-                                                Padding="10,7"
+                                                Style="{StaticResource GlassSidebarNavButtonStyle}"
                                                 Click="OnSidebarFilterClicked"
                                                 Tag="{x:Bind}">
                                                 <Button.ContextFlyout>
@@ -171,26 +204,48 @@
                                                         <MenuFlyoutItem Text="Stop Queue" Tag="{x:Bind EntityId}" Click="OnStopQueueMenuClicked" />
                                                     </MenuFlyout>
                                                 </Button.ContextFlyout>
-                                                <Grid ColumnSpacing="8">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Ellipse
-                                                        Grid.Column="0"
-                                                        Width="7"
-                                                        Height="7"
-                                                        Fill="{StaticResource GlassSuccessBrush}"
-                                                        Visibility="{x:Bind IsQueueActive, Mode=OneWay}"
-                                                        VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                                    <TextBlock
-                                                        Grid.Column="2"
-                                                        Visibility="{x:Bind HasCount, Mode=OneWay}"
-                                                        Text="{x:Bind Count, Mode=OneWay}"
-                                                        Style="{StaticResource TabularMetricTextStyle}"
-                                                        FontSize="11" />
+                                                <Grid>
+                                                    <Border
+                                                        CornerRadius="8"
+                                                        Background="{StaticResource GlassNavSelectedBrush}"
+                                                        Visibility="{x:Bind IsSelected, Mode=OneWay}"
+                                                        IsHitTestVisible="False" />
+                                                    <Grid Padding="10,0" ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <FontIcon
+                                                            Grid.Column="0"
+                                                            Glyph="{x:Bind Glyph}"
+                                                            FontSize="13"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind GlyphForeground, Mode=OneWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            Text="{x:Bind Title}"
+                                                            FontSize="13"
+                                                            TextTrimming="CharacterEllipsis"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Bind LabelForeground, Mode=OneWay}" />
+                                                        <Ellipse
+                                                            Grid.Column="2"
+                                                            Width="5"
+                                                            Height="5"
+                                                            Fill="{StaticResource GlassAccentBrush}"
+                                                            Visibility="{x:Bind IsQueueActive, Mode=OneWay}"
+                                                            VerticalAlignment="Center" />
+                                                        <TextBlock
+                                                            Grid.Column="3"
+                                                            Visibility="{x:Bind HasCount, Mode=OneWay}"
+                                                            Text="{x:Bind Count, Mode=OneWay}"
+                                                            Style="{StaticResource TabularMetricTextStyle}"
+                                                            FontSize="11"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{StaticResource GlassTextMutedBrush}" />
+                                                    </Grid>
                                                 </Grid>
                                             </Button>
                                         </DataTemplate>
@@ -200,25 +255,66 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Sidebar Footer: Global Speed Pill + Theme Studio + Settings -->
-                    <StackPanel Grid.Row="3" Spacing="8">
+                    <!-- Quiet Sidebar Footer: Utilities + Single-Line Speed Indicator -->
+                    <StackPanel Grid.Row="3" Spacing="2">
+                        <Border Height="1" Background="{StaticResource GlassDividerBrush}" Margin="4,0,4,6" />
+
+                        <Button Style="{StaticResource GlassSidebarNavButtonStyle}" Height="32" Click="OnOpenSchedulerClicked">
+                            <Grid>
+                                <Border CornerRadius="8" Background="{StaticResource GlassNavSelectedBrush}" Visibility="{x:Bind ViewModel.IsSchedulerSection, Mode=OneWay}" IsHitTestVisible="False" />
+                                <StackPanel Orientation="Horizontal" Spacing="10" Padding="10,0" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE823;" FontSize="13" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                    <TextBlock Text="Scheduler" FontSize="13" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
+                        <Button Style="{StaticResource GlassSidebarNavButtonStyle}" Height="32" Click="OnOpenSiteGrabberClicked">
+                            <Grid>
+                                <Border CornerRadius="8" Background="{StaticResource GlassNavSelectedBrush}" Visibility="{x:Bind ViewModel.IsSiteGrabberSection, Mode=OneWay}" IsHitTestVisible="False" />
+                                <StackPanel Orientation="Horizontal" Spacing="10" Padding="10,0" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE774;" FontSize="13" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                    <TextBlock Text="Site Grabber" FontSize="13" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
+                        <Button Style="{StaticResource GlassSidebarNavButtonStyle}" Height="32" Command="{x:Bind ViewModel.ShowThemeStudioCommand}">
+                            <Grid>
+                                <Border CornerRadius="8" Background="{StaticResource GlassNavSelectedBrush}" Visibility="{x:Bind ViewModel.IsThemeStudioSection, Mode=OneWay}" IsHitTestVisible="False" />
+                                <StackPanel Orientation="Horizontal" Spacing="10" Padding="10,0" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE790;" FontSize="13" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                    <TextBlock Text="Theme Studio" FontSize="13" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
+                        <Button Style="{StaticResource GlassSidebarNavButtonStyle}" Height="32" Command="{x:Bind ViewModel.ShowSettingsCommand}">
+                            <Grid>
+                                <Border CornerRadius="8" Background="{StaticResource GlassNavSelectedBrush}" Visibility="{x:Bind ViewModel.IsSettingsSection, Mode=OneWay}" IsHitTestVisible="False" />
+                                <StackPanel Orientation="Horizontal" Spacing="10" Padding="10,0" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xE713;" FontSize="13" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                    <TextBlock Text="Settings" FontSize="13" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
+                        <Border Height="1" Background="{StaticResource GlassDividerBrush}" Margin="4,6" />
+
+                        <!-- Minimal Single-Line Live Speed Indicator + Limiter Flyout -->
                         <Button
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            Background="{StaticResource GlassCardBrush}"
-                            BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            Padding="10,8">
+                            Style="{StaticResource GlassSidebarNavButtonStyle}"
+                            Height="32"
+                            ToolTipService.ToolTip="Click to configure global speed limit">
                             <Button.Flyout>
                                 <Flyout>
                                     <StackPanel Spacing="10" MinWidth="240" Padding="4">
-                                        <TextBlock Text="Global Speed Limiter" FontSize="14" FontWeight="SemiBold" />
-                                        <TextBlock Text="Applied live across all active downloads." FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                        <TextBlock Text="Global Speed Limit" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                        <TextBlock Text="Applied live across all active transfers." FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <Button Content="Unlimited" Tag="0" Click="OnSpeedPresetClicked" />
-                                            <Button Content="512 KB/s" Tag="524288" Click="OnSpeedPresetClicked" />
-                                            <Button Content="2 MB/s" Tag="2097152" Click="OnSpeedPresetClicked" />
+                                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="Unlimited" Tag="0" Click="OnSpeedPresetClicked" />
+                                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="512 KB/s" Tag="524288" Click="OnSpeedPresetClicked" />
+                                            <Button Style="{StaticResource GlassSecondaryPillButtonStyle}" Content="2 MB/s" Tag="2097152" Click="OnSpeedPresetClicked" />
                                         </StackPanel>
                                         <Grid ColumnSpacing="8">
                                             <Grid.ColumnDefinitions>
@@ -226,70 +322,30 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBox x:Name="GlobalSpeedInput" Grid.Column="0" PlaceholderText="KB/s (0 = off)" />
-                                            <Button Grid.Column="1" Content="Set" Click="OnCustomGlobalSpeedClicked" />
+                                            <Button Grid.Column="1" Style="{StaticResource GlassPrimaryPillButtonStyle}" Content="Set" Click="OnCustomGlobalSpeedClicked" />
                                         </Grid>
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
-                            <Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xEC4A;" FontSize="14" Foreground="{StaticResource GlassAccentBrush}" />
-                                    <StackPanel>
-                                        <TextBlock
-                                            Text="{x:Bind ViewModel.GlobalSpeedText, Mode=OneWay}"
-                                            Style="{StaticResource TabularMetricTextStyle}"
-                                            FontSize="13"
-                                            FontWeight="SemiBold"
-                                            Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                        <TextBlock
-                                            Text="{x:Bind ViewModel.GlobalSpeedLimitLabel, Mode=OneWay}"
-                                            FontSize="10"
-                                            Foreground="{StaticResource GlassTextMutedBrush}" />
-                                    </StackPanel>
+                            <Grid Padding="10,0">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <FontIcon Glyph="&#xEC4A;" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.GlobalSpeedText, Mode=OneWay}"
+                                        Style="{StaticResource TabularMetricTextStyle}"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{StaticResource GlassTextPrimaryBrush}" />
                                 </StackPanel>
-                                <Border
+                                <TextBlock
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
-                                    Visibility="{x:Bind ViewModel.HasActiveDownloads, Mode=OneWay}"
-                                    Background="{StaticResource GlassAccentGlowBrush}"
-                                    CornerRadius="8"
-                                    Padding="7,2">
-                                    <TextBlock
-                                        Text="{x:Bind ViewModel.ActiveCount, Mode=OneWay}"
-                                        Style="{StaticResource TabularMetricTextStyle}"
-                                        FontSize="11"
-                                        FontWeight="SemiBold"
-                                        Foreground="{StaticResource GlassAccentBrush}" />
-                                </Border>
+                                    Text="{x:Bind ViewModel.GlobalSpeedLimitLabel, Mode=OneWay}"
+                                    Style="{StaticResource TabularMetricTextStyle}"
+                                    FontSize="11"
+                                    Foreground="{StaticResource GlassTextMutedBrush}" />
                             </Grid>
                         </Button>
-
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button
-                                Grid.Column="0"
-                                HorizontalAlignment="Stretch"
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
-                                Command="{x:Bind ViewModel.ShowThemeStudioCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE790;" FontSize="13" />
-                                    <TextBlock Text="Theme Studio" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                            <Button
-                                Grid.Column="1"
-                                HorizontalAlignment="Stretch"
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
-                                Command="{x:Bind ViewModel.ShowSettingsCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE713;" FontSize="13" />
-                                    <TextBlock Text="Settings" FontSize="12" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -297,85 +353,102 @@
             <!-- ==================== MAIN CENTER WORKSPACE ==================== -->
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="40" />
+                    <RowDefinition Height="34" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Draggable Frameless Title Bar Area -->
-                <Grid x:Name="DragTitleBar" Grid.Row="0" Background="Transparent" Padding="18,0,150,0">
-                    <TextBlock
-                        Text="Forrest Download Manager"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{StaticResource GlassTextMutedBrush}" />
-                </Grid>
+                <!-- Clean Draggable Frameless Title Bar Area -->
+                <Grid x:Name="DragTitleBar" Grid.Row="0" Background="Transparent" Padding="28,0,150,0" />
 
-                <!-- Floating Glass Command Bar -->
+                <!-- Unified Airy Apple Music / macOS Header (Downloads) -->
                 <Border
                     Grid.Row="1"
-                    Margin="18,2,18,10"
-                    Background="{StaticResource GlassCommandBarBrush}"
-                    BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                    BorderThickness="1"
-                    CornerRadius="18"
-                    Padding="12,8">
-                    <Grid ColumnSpacing="8">
+                    Visibility="{x:Bind ViewModel.IsDownloadsSection, Mode=OneWay}"
+                    Padding="28,12,28,16"
+                    BorderBrush="{StaticResource GlassDividerBrush}"
+                    BorderThickness="0,0,0,1">
+                    <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Primary & Selection Actions -->
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <!-- Left: Large View Title + Calm Item Count Subtitle -->
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                Text="{x:Bind ViewModel.CurrentViewTitle, Mode=OneWay}"
+                                Style="{StaticResource DisplayTitleStyle}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Text="{x:Bind ViewModel.CurrentViewSubtitle, Mode=OneWay}"
+                                Style="{StaticResource TabularMetricTextStyle}"
+                                FontSize="12"
+                                Foreground="{StaticResource GlassTextMutedBrush}" />
+                        </StackPanel>
+
+                        <!-- Right: Clean Primary CTA + Quiet Monochrome Utility Actions -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Button
                                 Style="{StaticResource GlassPrimaryPillButtonStyle}"
                                 Click="OnAddUrlClicked"
+                                Margin="0,0,6,0"
                                 ToolTipService.ToolTip="Add New Download (Ctrl+N)">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE710;" FontSize="13" />
+                                    <FontIcon Glyph="&#xE710;" FontSize="12" />
                                     <TextBlock Text="Add URL" />
                                 </StackPanel>
                             </Button>
 
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Style="{StaticResource GlassIconButtonStyle}"
                                 IsEnabled="{x:Bind ViewModel.CanResumeSelected, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.ResumeSelectedCommand}"
-                                Content="Resume" />
+                                ToolTipService.ToolTip="Resume Selected">
+                                <FontIcon Glyph="&#xE768;" FontSize="13" />
+                            </Button>
 
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Style="{StaticResource GlassIconButtonStyle}"
                                 IsEnabled="{x:Bind ViewModel.CanPauseSelected, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.PauseSelectedCommand}"
-                                Content="Pause" />
+                                ToolTipService.ToolTip="Pause Selected">
+                                <FontIcon Glyph="&#xE769;" FontSize="13" />
+                            </Button>
 
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Style="{StaticResource GlassIconButtonStyle}"
                                 Command="{x:Bind ViewModel.StopAllCommand}"
-                                Content="Stop All" />
+                                ToolTipService.ToolTip="Stop All">
+                                <FontIcon Glyph="&#xE71A;" FontSize="13" />
+                            </Button>
 
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Style="{StaticResource GlassIconButtonStyle}"
                                 IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
                                 Click="OnDeleteSelectedClicked"
-                                Content="Delete" />
-                        </StackPanel>
+                                ToolTipService.ToolTip="Delete Selected (Del)">
+                                <FontIcon Glyph="&#xE74D;" FontSize="13" />
+                            </Button>
 
-                        <!-- IDM Tools + Import/Export + View Switcher + Inspector Toggle -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Queue Scheduler" Click="OnOpenSchedulerClicked">
-                                <FontIcon Glyph="&#xE823;" FontSize="14" />
+                            <Border Width="1" Height="18" Background="{StaticResource GlassDividerBrush}" Margin="4,0" />
+
+                            <Button
+                                Style="{StaticResource GlassIconButtonStyle}"
+                                ToolTipService.ToolTip="Batch Download"
+                                Click="OnOpenBatchDialogClicked">
+                                <FontIcon Glyph="&#xE8FD;" FontSize="13" />
                             </Button>
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Batch Download" Click="OnOpenBatchDialogClicked">
-                                <FontIcon Glyph="&#xE8FD;" FontSize="14" />
-                            </Button>
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Site Grabber" Click="OnOpenSiteGrabberClicked">
-                                <FontIcon Glyph="&#xE774;" FontSize="14" />
-                            </Button>
-                            <DropDownButton Style="{StaticResource GlassSecondaryPillButtonStyle}" ToolTipService.ToolTip="Import / Export Download Lists">
+
+                            <DropDownButton
+                                Background="Transparent"
+                                Foreground="{StaticResource GlassTextSecondaryBrush}"
+                                BorderThickness="0"
+                                CornerRadius="8"
+                                Padding="8,6"
+                                MinHeight="32"
+                                ToolTipService.ToolTip="Import / Export Lists">
                                 <DropDownButton.Content>
                                     <FontIcon Glyph="&#xE8AB;" FontSize="13" />
                                 </DropDownButton.Content>
@@ -391,30 +464,76 @@
                                     </MenuFlyout>
                                 </DropDownButton.Flyout>
                             </DropDownButton>
-                            <Button Style="{StaticResource GlassIconButtonStyle}" ToolTipService.ToolTip="Toggle Floating Drop Target" Click="OnToggleDropTargetClicked">
-                                <FontIcon Glyph="&#xE8A7;" FontSize="14" />
-                            </Button>
-
-                            <AppBarSeparator />
 
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
-                                Command="{x:Bind ViewModel.ToggleViewModeCommand}"
-                                ToolTipService.ToolTip="Switch Cards / Table View">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xF0E2;" FontSize="13" />
-                                    <TextBlock Text="View" FontSize="12" />
+                                Style="{StaticResource GlassIconButtonStyle}"
+                                ToolTipService.ToolTip="Toggle Drop Target"
+                                Click="OnToggleDropTargetClicked">
+                                <FontIcon Glyph="&#xE8A7;" FontSize="13" />
+                            </Button>
+
+                            <!-- Cards / Table Segmented Switcher -->
+                            <Border
+                                Background="{StaticResource GlassSearchBoxBrush}"
+                                BorderBrush="{StaticResource GlassDividerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="2"
+                                Margin="4,0,2,0">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        CornerRadius="6"
+                                        Padding="0"
+                                        Width="28"
+                                        Height="26"
+                                        ToolTipService.ToolTip="Cards View"
+                                        Click="OnSelectCardsViewClicked">
+                                        <Grid>
+                                            <Border
+                                                CornerRadius="6"
+                                                Background="{StaticResource GlassNavSelectedBrush}"
+                                                Visibility="{x:Bind ViewModel.IsCardsView, Mode=OneWay}"
+                                                IsHitTestVisible="False" />
+                                            <FontIcon Glyph="&#xF0E2;" FontSize="12" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                        </Grid>
+                                    </Button>
+                                    <Button
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        CornerRadius="6"
+                                        Padding="0"
+                                        Width="28"
+                                        Height="26"
+                                        ToolTipService.ToolTip="Table View"
+                                        Click="OnSelectTableViewClicked">
+                                        <Grid>
+                                            <Border
+                                                CornerRadius="6"
+                                                Background="{StaticResource GlassNavSelectedBrush}"
+                                                Visibility="{x:Bind ViewModel.IsTableView, Mode=OneWay}"
+                                                IsHitTestVisible="False" />
+                                            <FontIcon Glyph="&#xE8A4;" FontSize="12" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                        </Grid>
+                                    </Button>
                                 </StackPanel>
-                            </Button>
+                            </Border>
 
+                            <!-- Inspector Drawer Toggle -->
                             <Button
-                                Style="{StaticResource GlassSecondaryPillButtonStyle}"
+                                Style="{StaticResource GlassIconButtonStyle}"
                                 Command="{x:Bind ViewModel.ToggleInspectorCommand}"
-                                ToolTipService.ToolTip="Toggle Inspector Drawer">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                ToolTipService.ToolTip="Toggle Inspector">
+                                <Grid>
+                                    <Border
+                                        CornerRadius="6"
+                                        Margin="-7,-6"
+                                        Background="{StaticResource GlassNavSelectedBrush}"
+                                        Visibility="{x:Bind ViewModel.IsInspectorOpen, Mode=OneWay}"
+                                        IsHitTestVisible="False" />
                                     <FontIcon Glyph="&#xE946;" FontSize="13" />
-                                    <TextBlock Text="Inspect" FontSize="12" />
-                                </StackPanel>
+                                </Grid>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -423,13 +542,13 @@
                 <!-- Transient Info Banner -->
                 <Border
                     Grid.Row="2"
-                    Margin="18,0,18,10"
+                    Margin="28,12,28,0"
                     Visibility="{x:Bind ViewModel.HasBanner, Mode=OneWay}"
-                    Background="{StaticResource GlassCardBrush}"
-                    BorderBrush="{StaticResource GlassAccentBrush}"
+                    Background="{StaticResource GlassSearchBoxBrush}"
+                    BorderBrush="{StaticResource GlassHairlineHoverBrush}"
                     BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="12,8">
+                    CornerRadius="8"
+                    Padding="12,7">
                     <Grid>
                         <TextBlock
                             Text="{x:Bind ViewModel.BannerMessage, Mode=OneWay}"
@@ -449,59 +568,53 @@
                 <Grid Grid.Row="3">
                     <!-- 1. Downloads Workspace -->
                     <Grid Visibility="{x:Bind ViewModel.IsDownloadsSection, Mode=OneWay}">
-                        <!-- Empty State -->
-                        <Border
+                        <!-- Quiet Monochrome Empty State -->
+                        <StackPanel
                             Visibility="{x:Bind ViewModel.IsEmptyWorkspace, Mode=OneWay}"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
-                            MaxWidth="420"
-                            Background="{StaticResource GlassCardBrush}"
-                            BorderBrush="{StaticResource GlassSpecularRimBrush}"
-                            BorderThickness="1"
-                            CornerRadius="20"
-                            Padding="32">
-                            <StackPanel Spacing="12" HorizontalAlignment="Center">
-                                <Border
-                                    Width="56"
-                                    Height="56"
-                                    CornerRadius="16"
-                                    Background="{StaticResource GlassAccentGlowBrush}"
-                                    HorizontalAlignment="Center">
-                                    <FontIcon Glyph="&#xE896;" FontSize="26" Foreground="{StaticResource GlassAccentBrush}" />
-                                </Border>
-                                <TextBlock
-                                    Text="Ready for High-Speed Transfers"
-                                    FontFamily="Segoe UI Variable Display"
-                                    FontSize="18"
-                                    FontWeight="SemiBold"
-                                    HorizontalAlignment="Center"
-                                    Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                <TextBlock
-                                    Text="Click + Add URL or press Ctrl+V anywhere in Forrest to paste a link from your clipboard."
-                                    FontSize="13"
-                                    TextAlignment="Center"
-                                    TextWrapping="Wrap"
-                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                <Button
-                                    HorizontalAlignment="Center"
-                                    Style="{StaticResource GlassPrimaryPillButtonStyle}"
-                                    Content="+ Add URL"
-                                    Click="OnAddUrlClicked" />
-                            </StackPanel>
-                        </Border>
+                            MaxWidth="360"
+                            Spacing="10">
+                            <Image
+                                Source="ms-appx:///Assets/ForrestLogo.png"
+                                Width="40"
+                                Height="40"
+                                Opacity="0.45"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,4" />
+                            <TextBlock
+                                Text="No Downloads"
+                                FontFamily="Segoe UI Variable Display"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Center"
+                                Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                            <TextBlock
+                                Text="Add a URL or press Ctrl+V to start"
+                                FontSize="13"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap"
+                                Foreground="{StaticResource GlassTextMutedBrush}" />
+                            <Button
+                                HorizontalAlignment="Center"
+                                Margin="0,6,0,0"
+                                Style="{StaticResource GlassPrimaryPillButtonStyle}"
+                                Content="+ Add URL"
+                                Click="OnAddUrlClicked" />
+                        </StackPanel>
 
-                        <!-- Liquid Glass Cards View -->
+                        <!-- Apple TV / Music Clean List Cards View -->
                         <ListView
                             x:Name="CardsListView"
                             Visibility="{x:Bind ViewModel.IsCardsView, Mode=OneWay}"
                             ItemsSource="{x:Bind ViewModel.VisibleDownloads}"
                             SelectedItem="{x:Bind ViewModel.SelectedDownload, Mode=TwoWay}"
-                            Padding="18,4,18,18"
+                            Padding="28,14,28,24"
                             SelectionMode="Single">
                             <ListView.ItemContainerStyle>
                                 <Style TargetType="ListViewItem">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Margin" Value="0,0,0,10" />
+                                    <Setter Property="Margin" Value="0,0,0,8" />
                                     <Setter Property="Padding" Value="0" />
                                 </Style>
                             </ListView.ItemContainerStyle>
@@ -509,10 +622,10 @@
                                 <DataTemplate x:DataType="vm:DownloadItemViewModel">
                                     <Border
                                         Background="{StaticResource GlassCardBrush}"
-                                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                                        BorderBrush="{StaticResource GlassDividerBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="14"
-                                        Padding="16,14">
+                                        CornerRadius="12"
+                                        Padding="16,13">
                                         <Border.ContextFlyout>
                                             <MenuFlyout>
                                                 <MenuFlyoutItem Text="Resume Download" Tag="{x:Bind}" Click="OnContextResumeClicked" />
@@ -536,28 +649,28 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
 
-                                            <!-- Category Icon Badge -->
+                                            <!-- Quiet Monochrome File-Type Icon Tile -->
                                             <Border
                                                 Grid.Column="0"
-                                                Width="44"
-                                                Height="44"
-                                                CornerRadius="12"
-                                                Background="{StaticResource GlassAccentGlowBrush}"
+                                                Width="36"
+                                                Height="36"
+                                                CornerRadius="9"
+                                                Background="{StaticResource GlassIconTileBrush}"
                                                 VerticalAlignment="Center">
                                                 <FontIcon
                                                     Glyph="{x:Bind FileTypeGlyph, Mode=OneWay}"
-                                                    FontSize="20"
-                                                    Foreground="{StaticResource GlassAccentBrush}" />
+                                                    FontSize="16"
+                                                    Foreground="{StaticResource GlassTextSecondaryBrush}" />
                                             </Border>
 
-                                            <!-- Title, Pills, Progress Bar, Metrics -->
-                                            <StackPanel Grid.Column="1" Spacing="6">
-                                                <Grid ColumnSpacing="8">
+                                            <!-- 2-Line Typographic Hierarchy + 3px Progress Track -->
+                                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                                <Grid ColumnSpacing="10">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
+
                                                     <TextBlock
                                                         Grid.Column="0"
                                                         Text="{x:Bind FileName, Mode=OneWay}"
@@ -565,36 +678,67 @@
                                                         FontWeight="SemiBold"
                                                         TextTrimming="CharacterEllipsis"
                                                         Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                                    <Border Grid.Column="1" Background="{StaticResource GlassSidebarBrush}" CornerRadius="6" Padding="7,2">
-                                                        <TextBlock Text="{x:Bind CategoryName, Mode=OneWay}" FontSize="11" Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                                    </Border>
-                                                    <Border Grid.Column="2" Background="{StaticResource GlassSidebarBrush}" CornerRadius="6" Padding="7,2">
-                                                        <TextBlock Text="{x:Bind StatusLabel, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
-                                                    </Border>
+
+                                                    <!-- Subtle Inline Monochrome Category + Status -->
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                        <TextBlock
+                                                            Text="{x:Bind CategoryName, Mode=OneWay}"
+                                                            FontSize="12"
+                                                            Foreground="{StaticResource GlassTextMutedBrush}" />
+                                                        <TextBlock Text="·" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
+
+                                                        <!-- Completed: crisp #D1D1D6 checkmark + label -->
+                                                        <StackPanel
+                                                            Orientation="Horizontal"
+                                                            Spacing="4"
+                                                            Visibility="{x:Bind IsCompleted, Mode=OneWay}"
+                                                            VerticalAlignment="Center">
+                                                            <FontIcon Glyph="&#xE73E;" FontSize="11" Foreground="{StaticResource GlassSuccessBrush}" />
+                                                            <TextBlock Text="Completed" FontSize="12" Foreground="{StaticResource GlassSuccessBrush}" />
+                                                        </StackPanel>
+
+                                                        <!-- Failed/Cancelled: high-contrast #FFFFFF outline badge + alert glyph -->
+                                                        <Border
+                                                            Visibility="{x:Bind IsFailed, Mode=OneWay}"
+                                                            BorderBrush="{StaticResource GlassDangerBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            Padding="5,1">
+                                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                <FontIcon Glyph="&#xE783;" FontSize="10" Foreground="{StaticResource GlassDangerBrush}" />
+                                                                <TextBlock Text="{x:Bind StatusLabel, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource GlassDangerBrush}" />
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <!-- Downloading / Paused / Queued -->
+                                                        <TextBlock
+                                                            Visibility="{x:Bind IsStandardStatus, Mode=OneWay}"
+                                                            Text="{x:Bind StatusLabel, Mode=OneWay}"
+                                                            FontSize="12"
+                                                            Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
+                                                    </StackPanel>
                                                 </Grid>
 
                                                 <ProgressBar
-                                                    Value="{x:Bind ProgressPercentage, Mode=OneWay}"
+                                                    Minimum="0"
                                                     Maximum="100"
-                                                    Height="5"
-                                                    Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
+                                                    Value="{x:Bind ProgressPercentage, Mode=OneWay}"
+                                                    MinHeight="3"
+                                                    Height="3"
+                                                    CornerRadius="1.5"
+                                                    Background="{StaticResource GlassTrackBrush}"
+                                                    Foreground="{x:Bind ProgressFillBrush, Mode=OneWay}" />
 
-                                                <Grid>
-                                                    <StackPanel Orientation="Horizontal" Spacing="14">
-                                                        <TextBlock Text="{x:Bind SizeSummaryText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
-                                                        <TextBlock Text="{x:Bind ProgressText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                                        <TextBlock Text="{x:Bind ConnectionsText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="11" Foreground="{StaticResource GlassTextMutedBrush}" />
-                                                    </StackPanel>
-
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
-                                                        <TextBlock Text="{x:Bind SpeedText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource GlassAccentBrush}" />
-                                                        <TextBlock Text="{x:Bind EtaText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
-                                                    </StackPanel>
-                                                </Grid>
+                                                <TextBlock
+                                                    Text="{x:Bind CardMetadataLine, Mode=OneWay}"
+                                                    Style="{StaticResource TabularMetricTextStyle}"
+                                                    FontSize="12"
+                                                    Foreground="{StaticResource GlassWarningBrush}"
+                                                    TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
 
-                                            <!-- Quick Inline Actions -->
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <!-- Clean Monochrome Inline Actions -->
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                                                 <Button
                                                     Style="{StaticResource GlassIconButtonStyle}"
                                                     Visibility="{x:Bind CanPause, Mode=OneWay}"
@@ -632,57 +776,53 @@
                             </ListView.ItemTemplate>
                         </ListView>
 
-                        <!-- Compact Table View -->
-                        <Grid Visibility="{x:Bind ViewModel.IsTableView, Mode=OneWay}" Margin="18,4,18,18">
+                        <!-- macOS Finder Precision Table View -->
+                        <Grid Visibility="{x:Bind ViewModel.IsTableView, Mode=OneWay}" Margin="28,8,28,24">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <!-- Sortable Column Headers -->
+                            <!-- Clean Uppercase Column Headers + Hairline Bottom Rule -->
                             <Border
                                 Grid.Row="0"
-                                Background="{StaticResource GlassCommandBarBrush}"
                                 BorderBrush="{StaticResource GlassDividerBrush}"
-                                BorderThickness="1"
-                                CornerRadius="10,10,0,0"
-                                Padding="12,6">
-                                <Grid ColumnSpacing="8">
+                                BorderThickness="0,0,0,1"
+                                Padding="12,10">
+                                <Grid ColumnSpacing="10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="2.5*" />
-                                        <ColumnDefinition Width="1.1*" />
-                                        <ColumnDefinition Width="1.2*" />
+                                        <ColumnDefinition Width="1.0*" />
+                                        <ColumnDefinition Width="1.4*" />
                                         <ColumnDefinition Width="1.0*" />
                                         <ColumnDefinition Width="0.8*" />
                                         <ColumnDefinition Width="1.0*" />
                                         <ColumnDefinition Width="1.2*" />
                                     </Grid.ColumnDefinitions>
-                                    <Button Grid.Column="0" Background="Transparent" BorderThickness="0" Padding="0" Content="Name" Tag="Name" Click="OnTableSortClicked" />
-                                    <Button Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="0" Content="Size" Tag="Size" Click="OnTableSortClicked" />
-                                    <Button Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0" Content="Progress" Tag="Progress" Click="OnTableSortClicked" />
-                                    <Button Grid.Column="3" Background="Transparent" BorderThickness="0" Padding="0" Content="Speed" Tag="Speed" Click="OnTableSortClicked" />
-                                    <TextBlock Grid.Column="4" Text="ETA" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                    <Button Grid.Column="5" Background="Transparent" BorderThickness="0" Padding="0" Content="Category" Tag="Category" Click="OnTableSortClicked" />
-                                    <Button Grid.Column="6" Background="Transparent" BorderThickness="0" Padding="0" Content="Date Added" Tag="DateAdded" Click="OnTableSortClicked" />
+                                    <Button Grid.Column="0" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="NAME" Tag="Name" Click="OnTableSortClicked" />
+                                    <Button Grid.Column="1" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="SIZE" Tag="Size" Click="OnTableSortClicked" />
+                                    <Button Grid.Column="2" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="PROGRESS" Tag="Progress" Click="OnTableSortClicked" />
+                                    <Button Grid.Column="3" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="SPEED" Tag="Speed" Click="OnTableSortClicked" />
+                                    <TextBlock Grid.Column="4" Text="ETA" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="5" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="CATEGORY" Tag="Category" Click="OnTableSortClicked" />
+                                    <Button Grid.Column="6" Style="{StaticResource GlassTableHeaderButtonStyle}" Content="ADDED" Tag="DateAdded" Click="OnTableSortClicked" />
                                 </Grid>
                             </Border>
 
                             <ListView
                                 Grid.Row="1"
                                 ItemsSource="{x:Bind ViewModel.VisibleDownloads}"
-                                SelectedItem="{x:Bind ViewModel.SelectedDownload, Mode=TwoWay}"
-                                Background="{StaticResource GlassCardBrush}"
-                                BorderBrush="{StaticResource GlassDividerBrush}"
-                                BorderThickness="1,0,1,1"
-                                CornerRadius="0,0,10,10">
+                                SelectedItem="{x:Bind ViewModel.SelectedDownload, Mode=TwoWay}">
                                 <ListView.ItemContainerStyle>
                                     <Style TargetType="ListViewItem">
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="MinHeight" Value="42" />
+                                        <Setter Property="Padding" Value="12,0" />
                                     </Style>
                                 </ListView.ItemContainerStyle>
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DownloadItemViewModel">
-                                        <Grid ColumnSpacing="8" Padding="4,6">
+                                        <Grid ColumnSpacing="10" Height="42">
                                             <Grid.ContextFlyout>
                                                 <MenuFlyout>
                                                     <MenuFlyoutItem Text="Resume Download" Tag="{x:Bind}" Click="OnContextResumeClicked" />
@@ -700,20 +840,37 @@
                                             </Grid.ContextFlyout>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="2.5*" />
-                                                <ColumnDefinition Width="1.1*" />
-                                                <ColumnDefinition Width="1.2*" />
+                                                <ColumnDefinition Width="1.0*" />
+                                                <ColumnDefinition Width="1.4*" />
                                                 <ColumnDefinition Width="1.0*" />
                                                 <ColumnDefinition Width="0.8*" />
                                                 <ColumnDefinition Width="1.0*" />
                                                 <ColumnDefinition Width="1.2*" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{x:Bind FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource GlassTextPrimaryBrush}" />
-                                            <TextBlock Grid.Column="1" Text="{x:Bind TotalSizeText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
-                                            <TextBlock Grid.Column="2" Text="{x:Bind ProgressText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
-                                            <TextBlock Grid.Column="3" Text="{x:Bind SpeedText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
-                                            <TextBlock Grid.Column="4" Text="{x:Bind EtaText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
-                                            <TextBlock Grid.Column="5" Text="{x:Bind CategoryName, Mode=OneWay}" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
-                                            <TextBlock Grid.Column="6" Text="{x:Bind CreatedAtText, Mode=OneWay}" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                                            <TextBlock Grid.Column="0" Text="{x:Bind FileName, Mode=OneWay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource GlassTextPrimaryBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind TotalSizeText, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                                            <Grid Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="42" />
+                                                </Grid.ColumnDefinitions>
+                                                <ProgressBar
+                                                    Grid.Column="0"
+                                                    Minimum="0"
+                                                    Maximum="100"
+                                                    Value="{x:Bind ProgressPercentage, Mode=OneWay}"
+                                                    MinHeight="3"
+                                                    Height="3"
+                                                    CornerRadius="1.5"
+                                                    VerticalAlignment="Center"
+                                                    Background="{StaticResource GlassTrackBrush}"
+                                                    Foreground="{x:Bind ProgressFillBrush, Mode=OneWay}" />
+                                                <TextBlock Grid.Column="1" Text="{x:Bind ProgressText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
+                                            </Grid>
+                                            <TextBlock Grid.Column="3" Text="{x:Bind SpeedText, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                                            <TextBlock Grid.Column="4" Text="{x:Bind EtaText, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" />
+                                            <TextBlock Grid.Column="5" Text="{x:Bind CategoryName, Mode=OneWay}" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource GlassTextSecondaryBrush}" />
+                                            <TextBlock Grid.Column="6" Text="{x:Bind CreatedAtText, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource TabularMetricTextStyle}" FontSize="12" Foreground="{StaticResource GlassTextMutedBrush}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
@@ -749,7 +906,7 @@
                 </Grid>
             </Grid>
 
-            <!-- ==================== RIGHT SLIDE-IN INSPECTOR DRAWER ==================== -->
+            <!-- ==================== RIGHT INSPECTOR PANE ==================== -->
             <controls:DownloadInspectorPanel
                 x:Name="InspectorPanel"
                 Grid.Column="2"

@@ -128,7 +128,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 }
 
                 ApplyFilterAndSort();
+                OnPropertyChanged(nameof(CurrentViewTitle));
+                OnPropertyChanged(nameof(CurrentViewSubtitle));
             }
+        }
+    }
+
+    public string CurrentViewTitle => _selectedFilter?.Title ?? "All Downloads";
+
+    public string CurrentViewSubtitle
+    {
+        get
+        {
+            int count = VisibleDownloads.Count;
+            string itemLabel = count == 1 ? "1 item" : $"{count} items";
+            if (_activeCount > 0 && _selectedFilter?.Kind != SidebarFilterKind.Completed)
+            {
+                return $"{itemLabel}  ·  {_activeCount} active";
+            }
+
+            return itemLabel;
         }
     }
 
@@ -725,6 +744,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         UpdateCountsAndGlobalSpeed();
         OnPropertyChanged(nameof(IsEmptyWorkspace));
+        OnPropertyChanged(nameof(CurrentViewTitle));
+        OnPropertyChanged(nameof(CurrentViewSubtitle));
     }
 
     [RelayCommand]
@@ -938,6 +959,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(IsEmptyWorkspace));
+        OnPropertyChanged(nameof(CurrentViewTitle));
+        OnPropertyChanged(nameof(CurrentViewSubtitle));
     }
 
     private void UpdateCountsAndGlobalSpeed()
@@ -977,6 +1000,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         ActiveCount = active;
         GlobalSpeedText = Formatters.FormatSpeed(combinedSpeed);
+        OnPropertyChanged(nameof(CurrentViewSubtitle));
     }
 
     private void UpdateQueueActiveIndicators()

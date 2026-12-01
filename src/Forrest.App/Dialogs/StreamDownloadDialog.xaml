@@ -8,7 +8,9 @@
     CloseButtonText="Cancel"
     DefaultButton="Primary"
     Background="{StaticResource GlassDialogBrush}"
-    BorderBrush="{StaticResource GlassSpecularRimBrush}">
+    BorderBrush="{StaticResource DialogBorderBrush}"
+    BorderThickness="1"
+    CornerRadius="12">
 
     <ScrollViewer MaxHeight="580" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="12" MinWidth="500">
@@ -17,18 +19,25 @@
                 <ProgressBar
                     IsIndeterminate="True"
                     Visibility="{x:Bind ViewModel.IsProbing, Mode=OneWay}"
+                    MinHeight="3"
                     Height="3" />
                 <TextBlock
                     Text="{x:Bind ViewModel.ProbeStatusText, Mode=OneWay}"
                     FontSize="12"
-                    Foreground="{StaticResource GlassAccentBrush}"
+                    Foreground="{StaticResource GlassTextSecondaryBrush}"
                     TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    Text="{x:Bind ViewModel.ProbeErrorMessage, Mode=OneWay}"
+                <Border
                     Visibility="{x:Bind ViewModel.HasProbeError, Mode=OneWay}"
-                    Foreground="{StaticResource GlassDangerBrush}"
-                    TextWrapping="Wrap"
-                    FontSize="12" />
+                    BorderBrush="{StaticResource GlassDangerBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="10,6">
+                    <TextBlock
+                        Text="{x:Bind ViewModel.ProbeErrorMessage, Mode=OneWay}"
+                        Foreground="{StaticResource GlassDangerBrush}"
+                        TextWrapping="Wrap"
+                        FontSize="12" />
+                </Border>
             </StackPanel>
 
             <!-- Quality Variants List -->
@@ -36,7 +45,7 @@
                 <TextBlock Text="QUALITY VARIANTS" Style="{StaticResource SectionHeaderStyle}" />
                 <Border
                     Background="{StaticResource GlassCardBrush}"
-                    BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                    BorderBrush="{StaticResource GlassDividerBrush}"
                     BorderThickness="1"
                     CornerRadius="12"
                     Padding="6">
@@ -59,8 +68,8 @@
                                     </Grid.ColumnDefinitions>
                                     <Border
                                         Grid.Column="0"
-                                        Background="{StaticResource GlassCardSelectedBrush}"
-                                        BorderBrush="{StaticResource GlassSpecularRimBrush}"
+                                        Background="{StaticResource GlassIconTileBrush}"
+                                        BorderBrush="{StaticResource GlassDividerBrush}"
                                         BorderThickness="1"
                                         CornerRadius="6"
                                         Padding="7,3"
@@ -68,8 +77,8 @@
                                         <TextBlock
                                             Text="{x:Bind FormatBadge}"
                                             FontSize="10"
-                                            FontWeight="Bold"
-                                            Foreground="{StaticResource GlassAccentBrush}" />
+                                            FontWeight="SemiBold"
+                                            Foreground="{StaticResource GlassTextPrimaryBrush}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Spacing="1">
                                         <TextBlock

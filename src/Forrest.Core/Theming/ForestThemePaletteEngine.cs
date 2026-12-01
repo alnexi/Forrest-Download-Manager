@@ -110,25 +110,25 @@ public static class ForestThemePaletteEngine
             p,
             ThemeColor.FromRgb(189, 232, 204),   // Sunlit mint mist
             ThemeColor.FromRgb(142, 74, 112),    // Dusk rose-violet
-            ThemeColor.FromRgb(4, 6, 10));       // Ultra-deep obsidian
+            ThemeColor.FromRgb(8, 8, 10));       // Monochrome obsidian
 
         ThemeColor skyHorizon = TriLerp(
             p,
             ThemeColor.FromRgb(255, 241, 194),   // Warm sunlit horizon
             ThemeColor.FromRgb(242, 138, 82),    // Amber sunset horizon
-            ThemeColor.FromRgb(9, 13, 18));      // Subtle obsidian horizon
+            ThemeColor.FromRgb(16, 16, 18));     // Monochrome neutral horizon
 
         ThemeColor canopyFar = TriLerp(
             p,
             ThemeColor.FromRgb(86, 152, 110),
             ThemeColor.FromRgb(48, 40, 70),
-            ThemeColor.FromRgb(10, 14, 18));
+            ThemeColor.FromRgb(18, 18, 20));
 
         ThemeColor canopyMid = TriLerp(
             p,
             ThemeColor.FromRgb(52, 116, 78),
             ThemeColor.FromRgb(30, 26, 48),
-            ThemeColor.FromRgb(5, 8, 11));
+            ThemeColor.FromRgb(9, 9, 11));
 
         ThemeColor canopyNear = TriLerp(
             p,
@@ -140,19 +140,19 @@ public static class ForestThemePaletteEngine
             p,
             ThemeColor.FromRgb(255, 248, 204),   // Sun
             ThemeColor.FromRgb(255, 178, 108),   // Setting sun / twilight orb
-            ThemeColor.FromRgb(236, 244, 255));  // Crisp silver moon
+            ThemeColor.FromRgb(245, 245, 247));  // Monochrome crisp moon
 
         ThemeColor orbGlow = TriLerp(
             p,
             ThemeColor.FromArgb(145, 255, 234, 148),
             ThemeColor.FromArgb(135, 246, 134, 92),
-            ThemeColor.FromArgb(95, 180, 210, 255));
+            ThemeColor.FromArgb(64, 255, 255, 255));
 
         ThemeColor beamColor = TriLerp(
             p,
             ThemeColor.FromArgb(115, 255, 244, 190),
             ThemeColor.FromArgb(80, 255, 168, 108),
-            ThemeColor.FromArgb(72, 190, 222, 255));
+            ThemeColor.FromArgb(48, 255, 255, 255));
 
         double beamIntensity = 1.0 - 0.35 * Math.Sin(p * Math.PI); // Brightest at day & night, softer at twilight
         double sunRayOpacity = Math.Clamp(1.0 - (p / 0.62), 0.0, 1.0);
@@ -160,25 +160,24 @@ public static class ForestThemePaletteEngine
         double birdOpacity = Math.Clamp(1.0 - (p / 0.45), 0.0, 1.0);
         double batOpacity = Math.Clamp((p - 0.55) / 0.35, 0.0, 1.0);
 
-        // Accent color transitions smoothly across full 0..1 range
-        ThemeColor accent = TriLerp(
-            p,
-            ThemeColor.FromRgb(11, 132, 98),     // Sunlit emerald-teal (high contrast in Light)
-            ThemeColor.FromRgb(22, 184, 144),    // Twilight glowing jade
-            ThemeColor.FromRgb(56, 224, 178));   // Crisp cyan-emerald on pitch black
-
-        ThemeColor accentHover = TriLerp(
-            p,
-            ThemeColor.FromRgb(9, 112, 83),
-            ThemeColor.FromRgb(34, 204, 162),
-            ThemeColor.FromRgb(82, 238, 195));
-
-        ThemeColor accentGlow = accent.WithAlpha(isDark ? (byte)64 : (byte)55);
-        ThemeColor accentForeground = GetContrastRatio(ThemeColor.FromRgb(255, 255, 255), accent) >= 4.5
+        // Monochrome Apple-inspired accent tokens (charcoal on Light, pure white on Dark)
+        ThemeColor accent = isDark
             ? ThemeColor.FromRgb(255, 255, 255)
-            : ThemeColor.FromRgb(8, 22, 18);
+            : ThemeColor.FromRgb(18, 18, 20);
 
-        // Shell glass & text surfaces: smooth monotonic progression inside Light (<0.45) and Dark (>=0.45) regimes
+        ThemeColor accentHover = isDark
+            ? ThemeColor.FromRgb(229, 229, 234)
+            : ThemeColor.FromRgb(44, 44, 48);
+
+        ThemeColor accentGlow = isDark
+            ? ThemeColor.FromArgb(20, 255, 255, 255)
+            : ThemeColor.FromArgb(18, 0, 0, 0);
+
+        ThemeColor accentForeground = isDark
+            ? ThemeColor.FromRgb(0, 0, 0)
+            : ThemeColor.FromRgb(255, 255, 255);
+
+        // Shell glass & text surfaces: pure neutral monochrome scales inside Light (<0.45) and Dark (>=0.45)
         ThemeColor backdropTint;
         ThemeColor sidebarFill;
         ThemeColor commandBarFill;
@@ -197,59 +196,50 @@ public static class ForestThemePaletteEngine
         if (!isDark)
         {
             double lt = p / DarkModeThreshold; // 0.0 -> 1.0 within Day/Afternoon
-            backdropTint = ThemeColor.Lerp(ThemeColor.FromRgb(243, 248, 245), ThemeColor.FromRgb(233, 238, 238), lt);
-            sidebarFill = ThemeColor.Lerp(ThemeColor.FromArgb(196, 247, 251, 248), ThemeColor.FromArgb(198, 238, 242, 244), lt);
-            commandBarFill = ThemeColor.Lerp(ThemeColor.FromArgb(215, 255, 255, 255), ThemeColor.FromArgb(208, 245, 247, 250), lt);
-            cardFill = ThemeColor.Lerp(ThemeColor.FromArgb(210, 255, 255, 255), ThemeColor.FromArgb(204, 248, 249, 252), lt);
-            cardHoverFill = ThemeColor.Lerp(ThemeColor.FromArgb(236, 255, 255, 255), ThemeColor.FromArgb(232, 252, 253, 255), lt);
-            cardSelectedFill = ThemeColor.Lerp(ThemeColor.FromArgb(242, 236, 250, 244), ThemeColor.FromArgb(236, 232, 246, 242), lt);
-            inspectorFill = ThemeColor.Lerp(ThemeColor.FromArgb(222, 248, 252, 249), ThemeColor.FromArgb(218, 240, 244, 246), lt);
-            dialogFill = ThemeColor.Lerp(ThemeColor.FromArgb(245, 250, 253, 251), ThemeColor.FromArgb(245, 244, 247, 249), lt);
-            specularRim = ThemeColor.FromArgb(205, 255, 255, 255);
-            specularRimFade = ThemeColor.FromArgb(55, 16, 40, 32);
-            divider = ThemeColor.FromArgb(34, 15, 32, 25);
+            backdropTint = ThemeColor.Lerp(ThemeColor.FromRgb(245, 245, 247), ThemeColor.FromRgb(236, 236, 239), lt);
+            sidebarFill = ThemeColor.Lerp(ThemeColor.FromArgb(228, 248, 248, 250), ThemeColor.FromArgb(228, 240, 240, 243), lt);
+            commandBarFill = ThemeColor.Lerp(ThemeColor.FromArgb(236, 255, 255, 255), ThemeColor.FromArgb(232, 248, 248, 250), lt);
+            cardFill = ThemeColor.Lerp(ThemeColor.FromArgb(242, 255, 255, 255), ThemeColor.FromArgb(238, 250, 250, 252), lt);
+            cardHoverFill = ThemeColor.Lerp(ThemeColor.FromArgb(250, 255, 255, 255), ThemeColor.FromArgb(246, 252, 252, 254), lt);
+            cardSelectedFill = ThemeColor.Lerp(ThemeColor.FromArgb(255, 235, 235, 240), ThemeColor.FromArgb(255, 229, 229, 234), lt);
+            inspectorFill = ThemeColor.Lerp(ThemeColor.FromArgb(240, 248, 248, 250), ThemeColor.FromArgb(236, 242, 242, 245), lt);
+            dialogFill = ThemeColor.Lerp(ThemeColor.FromArgb(250, 252, 252, 254), ThemeColor.FromArgb(250, 246, 246, 249), lt);
+            specularRim = ThemeColor.FromArgb(26, 0, 0, 0);
+            specularRimFade = ThemeColor.FromArgb(18, 0, 0, 0);
+            divider = ThemeColor.FromArgb(22, 0, 0, 0);
 
-            primaryText = ThemeColor.FromRgb(14, 25, 20);
-            secondaryText = ThemeColor.FromRgb(56, 74, 65);
-            mutedText = ThemeColor.FromRgb(92, 108, 100);
+            primaryText = ThemeColor.FromRgb(18, 18, 20);
+            secondaryText = ThemeColor.FromRgb(72, 72, 74);
+            mutedText = ThemeColor.FromRgb(110, 110, 115);
         }
         else
         {
             double dt = (p - DarkModeThreshold) / (1.0 - DarkModeThreshold); // 0.0 -> 1.0 within Twilight/Night
-            backdropTint = ThemeColor.Lerp(ThemeColor.FromRgb(22, 18, 32), ThemeColor.FromRgb(0, 0, 0), dt);
-            sidebarFill = ThemeColor.Lerp(ThemeColor.FromArgb(214, 28, 22, 40), ThemeColor.FromArgb(224, 9, 10, 12), dt);
-            commandBarFill = ThemeColor.Lerp(ThemeColor.FromArgb(218, 34, 28, 48), ThemeColor.FromArgb(230, 14, 16, 19), dt);
-            cardFill = ThemeColor.Lerp(ThemeColor.FromArgb(210, 32, 26, 46), ThemeColor.FromArgb(224, 12, 13, 16), dt);
-            cardHoverFill = ThemeColor.Lerp(ThemeColor.FromArgb(226, 44, 36, 60), ThemeColor.FromArgb(236, 18, 20, 23), dt);
-            cardSelectedFill = ThemeColor.Lerp(ThemeColor.FromArgb(232, 28, 46, 52), ThemeColor.FromArgb(238, 14, 26, 24), dt);
-            inspectorFill = ThemeColor.Lerp(ThemeColor.FromArgb(222, 26, 22, 38), ThemeColor.FromArgb(235, 10, 11, 14), dt);
-            dialogFill = ThemeColor.Lerp(ThemeColor.FromArgb(245, 24, 20, 36), ThemeColor.FromArgb(248, 12, 13, 16), dt);
-            specularRim = ThemeColor.Lerp(ThemeColor.FromArgb(95, 255, 255, 255), ThemeColor.FromArgb(115, 255, 255, 255), dt);
-            specularRimFade = ThemeColor.Lerp(ThemeColor.FromArgb(24, 180, 220, 255), ThemeColor.FromArgb(32, 255, 255, 255), dt);
-            divider = ThemeColor.FromArgb(36, 255, 255, 255);
+            backdropTint = ThemeColor.Lerp(ThemeColor.FromRgb(12, 12, 14), ThemeColor.FromRgb(0, 0, 0), dt);
+            sidebarFill = ThemeColor.Lerp(ThemeColor.FromArgb(236, 18, 18, 22), ThemeColor.FromArgb(235, 10, 10, 12), dt);
+            commandBarFill = ThemeColor.Lerp(ThemeColor.FromArgb(240, 24, 24, 28), ThemeColor.FromArgb(245, 17, 17, 19), dt);
+            cardFill = ThemeColor.Lerp(ThemeColor.FromArgb(242, 22, 22, 26), ThemeColor.FromArgb(255, 15, 15, 17), dt);
+            cardHoverFill = ThemeColor.Lerp(ThemeColor.FromArgb(248, 30, 30, 35), ThemeColor.FromArgb(255, 24, 24, 27), dt);
+            cardSelectedFill = ThemeColor.Lerp(ThemeColor.FromArgb(252, 38, 38, 43), ThemeColor.FromArgb(255, 31, 31, 35), dt);
+            inspectorFill = ThemeColor.Lerp(ThemeColor.FromArgb(242, 14, 14, 18), ThemeColor.FromArgb(255, 8, 8, 10), dt);
+            dialogFill = ThemeColor.Lerp(ThemeColor.FromArgb(250, 18, 18, 22), ThemeColor.FromArgb(255, 10, 10, 12), dt);
+            specularRim = ThemeColor.FromArgb(20, 255, 255, 255);
+            specularRimFade = ThemeColor.FromArgb(20, 255, 255, 255);
+            divider = ThemeColor.FromArgb(20, 255, 255, 255);
 
-            primaryText = ThemeColor.Lerp(ThemeColor.FromRgb(245, 247, 250), ThemeColor.FromRgb(255, 255, 255), dt);
-            secondaryText = ThemeColor.Lerp(ThemeColor.FromRgb(186, 198, 210), ThemeColor.FromRgb(196, 203, 212), dt);
-            mutedText = ThemeColor.Lerp(ThemeColor.FromRgb(136, 148, 160), ThemeColor.FromRgb(142, 151, 163), dt);
+            primaryText = ThemeColor.FromRgb(255, 255, 255);
+            secondaryText = ThemeColor.FromRgb(161, 161, 166);
+            mutedText = ThemeColor.FromRgb(110, 110, 115);
         }
 
-        // Ambient radial gradient auras (ultra-subtle at 1.0 so OLED pitch black stays crisp #000000)
-        ThemeColor ambientPrimary = TriLerp(
-            p,
-            ThemeColor.FromArgb(95, 118, 224, 180),
-            ThemeColor.FromArgb(80, 210, 100, 112),
-            ThemeColor.FromArgb(14, 56, 224, 178));
+        // Zero chromatic ambient aura blobs
+        ThemeColor ambientPrimary = ThemeColor.FromArgb(0, 0, 0, 0);
+        ThemeColor ambientSecondary = ThemeColor.FromArgb(0, 0, 0, 0);
 
-        ThemeColor ambientSecondary = TriLerp(
-            p,
-            ThemeColor.FromArgb(85, 255, 224, 132),
-            ThemeColor.FromArgb(75, 104, 68, 168),
-            ThemeColor.FromArgb(10, 160, 190, 220));
-
-        // Semantic status colors tailored to theme brightness
-        ThemeColor success = isDark ? ThemeColor.FromRgb(64, 222, 152) : ThemeColor.FromRgb(14, 138, 86);
-        ThemeColor warning = isDark ? ThemeColor.FromRgb(255, 188, 72) : ThemeColor.FromRgb(186, 108, 8);
-        ThemeColor danger = isDark ? ThemeColor.FromRgb(255, 106, 118) : ThemeColor.FromRgb(204, 42, 56);
+        // Monochrome status tokens (Completed / Paused / Failed)
+        ThemeColor success = isDark ? ThemeColor.FromRgb(209, 209, 214) : ThemeColor.FromRgb(58, 58, 60);
+        ThemeColor warning = isDark ? ThemeColor.FromRgb(142, 142, 147) : ThemeColor.FromRgb(110, 110, 115);
+        ThemeColor danger = isDark ? ThemeColor.FromRgb(255, 255, 255) : ThemeColor.FromRgb(18, 18, 20);
 
         return new ForestThemePalette
         {

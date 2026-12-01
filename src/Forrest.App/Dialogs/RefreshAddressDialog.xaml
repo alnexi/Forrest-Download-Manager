@@ -7,7 +7,9 @@
     CloseButtonText="Cancel"
     DefaultButton="Primary"
     Background="{StaticResource GlassDialogBrush}"
-    BorderBrush="{StaticResource GlassSpecularRimBrush}">
+    BorderBrush="{StaticResource DialogBorderBrush}"
+    BorderThickness="1"
+    CornerRadius="12">
 
     <StackPanel Spacing="12" MinWidth="440">
         <StackPanel Spacing="2">
@@ -19,7 +21,7 @@
             <TextBlock
                 Text="{x:Bind ViewModel.ProgressSummary}"
                 FontSize="12"
-                Foreground="{StaticResource GlassAccentBrush}"
+                Foreground="{StaticResource GlassTextSecondaryBrush}"
                 Typography.NumeralAlignment="Tabular" />
         </StackPanel>
 
