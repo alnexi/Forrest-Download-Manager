@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Platforms>AnyCPU;x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PlatformTarget Condition="'$(Platform)' == 'x64'">x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon>..\Forrest.App\Assets\Forrest.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Forrest.Installer</AssemblyName>
+    <RootNamespace>Forrest.Installer</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>Ali Nematollahi</Company>
+    <Product>Forrest Download Manager</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\Forrest.App\Assets\ForrestLogo.png" Link="Assets\ForrestLogo.png" />
+    <Resource Include="..\Forrest.App\Assets\Forrest.ico" Link="Assets\Forrest.ico" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Payload\payload.zip') and Exists('Payload\payload.sha256')">
+    <EmbeddedResource Include="Payload\payload.zip" LogicalName="Forrest.Installer.Payload.payload.zip" />
+    <EmbeddedResource Include="Payload\payload.sha256" LogicalName="Forrest.Installer.Payload.payload.sha256" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Forrest.Core\Forrest.Core.csproj" />
+  </ItemGroup>
+
+</Project>

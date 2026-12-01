@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\Forrest.Installer\Core\InstallerCore.cs" Link="InstallerCore\InstallerCore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Forrest.Core\Forrest.Core.csproj" />
     <ProjectReference Include="..\..\src\Forrest.NativeHost\Forrest.NativeHost.csproj" />
   </ItemGroup>
